@@ -1,0 +1,54 @@
+@import '@fontsource/public-sans/400.css';
+@import '@fontsource/public-sans/600.css';
+@import '@fontsource/public-sans/700.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #1B2A5E;
+  --color-secondary: #1E9FD0;
+  --color-gold: #C9A13B;
+  --color-surface: #F3F6FA;
+  --color-text: #1A1F36;
+  --font-scale: 100%;
+}
+
+html {
+  font-size: var(--font-scale);
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Foco visível acessível */
+:focus-visible {
+  outline: 2px solid #1E9FD0;
+  outline-offset: 2px;
+}
+
+/* Link pular para o conteúdo */
+.skip-link {
+  position: absolute;
+  top: -40px;
+  left: 1rem;
+  background: #1B2A5E;
+  color: #FFFFFF;
+  padding: 0.5rem 1rem;
+  z-index: 100;
+  border-radius: 4px;
+  transition: top 150ms ease-in-out;
+  font-weight: 600;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}

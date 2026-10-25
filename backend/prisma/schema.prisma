@@ -1,0 +1,181 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Curso {
+  id      Int       @id @default(autoincrement())
+  nome    String    @unique
+  usuarios Usuario[]
+  grupos  Grupo[]
+  eventos Evento[]
+  avisos  Aviso[]
+
+  @@map("cursos")
+}
+
+model Usuario {
+  id                 Int              @id @default(autoincrement())
+  nome               String
+  email              String           @unique
+  senha_hash         String
+  curso_id           Int
+  curso              Curso            @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+  semestre           Int              // 1 a 10
+  papel              String           @default("aluno") // "aluno" ou "admin"
+  foto               Bytes?
+  foto_tipo          String?
+  foto_oculta        Boolean          @default(false)
+  foto_atualizada_em DateTime?
+  criado_em          DateTime         @default(now())
+
+  grupos_criados     Grupo[]          @relation("CriadorGrupo")
+  membro_em          GrupoMembro[]
+  recursos           Recurso[]
+  eventos_criados    Evento[]         @relation("CriadorEvento")
+  eventos_presenca   EventoPresenca[]
+  avisos             Aviso[]
+  comentarios        Comentario[]
+
+  @@map("usuarios")
+}
+
+model Grupo {
+  id          Int           @id @default(autoincrement())
+  nome        String
+  descricao   String
+  disciplina  String
+  curso_id    Int
+  curso       Curso         @relation(fields: [curso_id], references: [id], onDelete: Cascade)
+  semestre    Int?          // Opcional
+  criador_id  Int
+  criador     Usuario       @relation("CriadorGrupo", fields: [criador_id], references: [id], onDelete: Cascade)
+  oculto      Boolean       @default(false)
+  criado_em   DateTime      @default(now())
+
+  membros     GrupoMembro[]
+  recursos    Recurso[]
+  eventos     Evento[]
+  comentarios Comentario[]
+
+  @@index([curso_id, semestre])
+  @@map("grupos")
+}
+
+model GrupoMembro {
+  grupo_id   Int
+  usuario_id Int
+  entrou_em  DateTime @default(now())
+
+  grupo   Grupo   @relation(fields: [grupo_id], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Cascade)
+
+  @@id([grupo_id, usuario_id])
+  @@map("grupo_membros")
+}
+
+model Recurso {
+  id         Int      @id @default(autoincrement())
+  grupo_id   Int
+  autor_id   Int
+  titulo     String
+  url        String
+  descricao  String?
+  oculto     Boolean  @default(false)
+  criado_em  DateTime @default(now())
+
+  grupo Grupo   @relation(fields: [grupo_id], references: [id], onDelete: Cascade)
+  autor Usuario @relation(fields: [autor_id], references: [id], onDelete: Cascade)
+
+  @@map("recursos")
+}
+
+model Evento {
+  id          Int              @id @default(autoincrement())
+  titulo      String
+  descricao   String
+  data_hora   DateTime
+  local       String
+  curso_id    Int?
+  curso       Curso?           @relation(fields: [curso_id], references: [id], onDelete: SetNull)
+  grupo_id    Int?
+  grupo       Grupo?           @relation(fields: [grupo_id], references: [id], onDelete: SetNull)
+  criador_id  Int
+  criador     Usuario          @relation("CriadorEvento", fields: [criador_id], references: [id], onDelete: Cascade)
+  oculto      Boolean          @default(false)
+  criado_em   DateTime         @default(now())
+
+  presencas   EventoPresenca[]
+  comentarios Comentario[]
+
+  @@index([curso_id])
+  @@index([data_hora])
+  @@map("eventos")
+}
+
+model EventoPresenca {
+  evento_id  Int
+  usuario_id Int
+
+  evento  Evento  @relation(fields: [evento_id], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Cascade)
+
+  @@id([evento_id, usuario_id])
+  @@map("evento_presencas")
+}
+
+model Aviso {
+  id        Int      @id @default(autoincrement())
+  autor_id  Int
+  autor     Usuario  @relation(fields: [autor_id], references: [id], onDelete: Cascade)
+  titulo    String
+  texto     String
+  curso_id  Int
+  curso     Curso    @relation(fields: [curso_id], references: [id], onDelete: Cascade)
+  semestre  Int?     // Opcional
+  oculto    Boolean  @default(false)
+  criado_em DateTime @default(now())
+
+  @@index([curso_id, semestre])
+  @@map("avisos")
+}
+
+model Comentario {
+  id        Int      @id @default(autoincrement())
+  autor_id  Int
+  autor     Usuario  @relation(fields: [autor_id], references: [id], onDelete: Cascade)
+  texto     String
+  grupo_id  Int?
+  grupo     Grupo?   @relation(fields: [grupo_id], references: [id], onDelete: Cascade)
+  evento_id Int?
+  evento    Evento?  @relation(fields: [evento_id], references: [id], onDelete: Cascade)
+  oculto    Boolean  @default(false)
+  criado_em DateTime @default(now())
+
+  @@map("comentarios")
+}
+
+model Faq {
+  id        Int    @id @default(autoincrement())
+  pergunta  String
+  resposta  String
+  categoria String
+  ordem     Int    @default(0)
+
+  @@map("faq")
+}
+
+model Servico {
+  id        Int    @id @default(autoincrement())
+  nome      String
+  descricao String
+  bloco     String
+  sala      String
+  horario   String
+
+  @@map("servicos")
+}
