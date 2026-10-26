@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
@@ -5,6 +6,14 @@ const prisma = new PrismaClient();
 
 async function main() {
   console.log('🌱 Iniciando Seed idempotente do Uniflux...');
+
+  // Validação obrigatória da senha do administrador
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (!adminPassword) {
+    throw new Error(
+      'A variável de ambiente SEED_ADMIN_PASSWORD é obrigatória para executar o seed do administrador. Configure-a no arquivo .env antes de rodar o seed.'
+    );
+  }
 
   // 1. Cursos
   const cursosNomes = [
@@ -28,17 +37,17 @@ async function main() {
   console.log('✅ Cursos criados/verificados.');
 
   // Hashes de senha
-  const hashAdmin = await bcrypt.hash('admin123', 10);
+  const hashAdmin = await bcrypt.hash(adminPassword, 10);
   const hashCalouro = await bcrypt.hash('calouro123', 10);
   const hashPadrao = await bcrypt.hash('senha123', 10);
 
   // 2. Administrador
   const admin = await prisma.usuario.upsert({
-    where: { email: 'admin@unifeb.edu.br' },
+    where: { email: 'admin@uniflux.demo' },
     update: { papel: 'admin' },
     create: {
       nome: 'Administrador UNIFEB',
-      email: 'admin@unifeb.edu.br',
+      email: 'admin@uniflux.demo',
       senha_hash: hashAdmin,
       curso_id: cursos['Sistemas de Informação'].id,
       semestre: 8,
@@ -48,14 +57,14 @@ async function main() {
 
   // 3. Calouro de Demonstração (SEM grupos nem eventos associados)
   const calouro = await prisma.usuario.upsert({
-    where: { email: 'calouro@unifeb.edu.br' },
+    where: { email: 'calouro@uniflux.demo' },
     update: {
       semestre: 1,
       curso_id: cursos['Sistemas de Informação'].id,
     },
     create: {
       nome: 'Lucas Calouro de Souza',
-      email: 'calouro@unifeb.edu.br',
+      email: 'calouro@uniflux.demo',
       senha_hash: hashCalouro,
       curso_id: cursos['Sistemas de Informação'].id,
       semestre: 1,
@@ -67,37 +76,37 @@ async function main() {
   const alunosData = [
     {
       nome: 'Mariana Duarte',
-      email: 'mariana.duarte@unifeb.edu.br',
+      email: 'mariana.duarte@uniflux.demo',
       curso: 'Sistemas de Informação',
       semestre: 5,
     },
     {
       nome: 'Felipe Rocha',
-      email: 'felipe.rocha@unifeb.edu.br',
+      email: 'felipe.rocha@uniflux.demo',
       curso: 'Sistemas de Informação',
       semestre: 3,
     },
     {
       nome: 'Beatriz Vasconcelos',
-      email: 'beatriz.vasconcelos@unifeb.edu.br',
+      email: 'beatriz.vasconcelos@uniflux.demo',
       curso: 'Direito',
       semestre: 4,
     },
     {
       nome: 'Gabriel Pires',
-      email: 'gabriel.pires@unifeb.edu.br',
+      email: 'gabriel.pires@uniflux.demo',
       curso: 'Engenharia Civil',
       semestre: 6,
     },
     {
       nome: 'Camila Fernandes',
-      email: 'camila.fernandes@unifeb.edu.br',
+      email: 'camila.fernandes@uniflux.demo',
       curso: 'Odontologia',
       semestre: 2,
     },
     {
       nome: 'Rafael Nogueira',
-      email: 'rafael.nogueira@unifeb.edu.br',
+      email: 'rafael.nogueira@uniflux.demo',
       curso: 'Administração',
       semestre: 8,
     },

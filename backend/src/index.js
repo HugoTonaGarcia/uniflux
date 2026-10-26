@@ -6,6 +6,8 @@ import cors from 'cors';
 import healthRoutes from './routes/health.js';
 import cursosRoutes from './routes/cursos.js';
 import authRoutes from './routes/auth.js';
+import gruposRoutes from './routes/grupos.js';
+import sugestoesRoutes from './routes/sugestoes.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -36,6 +38,8 @@ app.use(express.json());
 app.use('/api/health', healthRoutes);
 app.use('/api/cursos', cursosRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/grupos', gruposRoutes);
+app.use('/api/sugestoes', sugestoesRoutes);
 
 // Tratamento de rota não encontrada (404)
 app.use((req, res) => {

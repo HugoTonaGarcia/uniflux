@@ -47,3 +47,47 @@ export const requireAdmin = (req, res, next) => {
   }
   next();
 };
+
+export const optionalAuth = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      req.user = null;
+      return next();
+    }
+
+    const token = authHeader.split(' ')[1];
+    const secret = process.env.JWT_SECRET || 'uniflux_jwt_secret_hackathon_unifeb_2026_super_segura';
+
+    let decoded;
+    try {
+      decoded = jwt.verify(token, secret);
+    } catch {
+      req.user = null;
+      return next();
+    }
+
+    const usuario = await prisma.usuario.findUnique({
+      where: { id: decoded.id },
+      include: {
+        curso: {
+          select: { id: true, nome: true },
+        },
+      },
+    });
+
+    if (usuario) {
+      const { senha_hash, foto, ...usuarioSeguro } = usuario;
+      req.user = usuarioSeguro;
+    } else {
+      req.user = null;
+    }
+
+    next();
+  } catch (error) {
+    console.error('Erro no middleware optionalAuth:', error);
+    req.user = null;
+    next();
+  }
+};
+

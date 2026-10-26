@@ -28,6 +28,7 @@ cp .env.example .env
 | `CORS_ORIGIN` | URL do front-end autorizada | `http://localhost:5173` ou URL do Vercel |
 | `JWT_SECRET` | Chave secreta para assinatura dos tokens | String criptográfica segura |
 | `DATABASE_URL` | String de conexão com o banco de dados PostgreSQL | Ver opções abaixo |
+| `SEED_ADMIN_PASSWORD` | Senha inicial do administrador para o seed | Definida pelo operador no `.env` |
 
 ### 🐘 Configuração do PostgreSQL (Local ou Remoto)
 
@@ -61,6 +62,7 @@ Você pode criar gratuitamente um banco em provedores como **Neon**, **Supabase*
    ```
 
 3. **Execute o Seed para popular dados de demonstração:**
+   > Certifique-se de configurar a variável `SEED_ADMIN_PASSWORD` no `.env` antes de rodar o comando:
    ```bash
    npm run seed
    ```
@@ -75,16 +77,18 @@ Você pode criar gratuitamente um banco em provedores como **Neon**, **Supabase*
 
 ## 👥 Contas de Demonstração (Seed)
 
+> Todas as contas utilizam o domínio fictício `@uniflux.demo`. A senha do administrador é definida exclusivamente via variável de ambiente `SEED_ADMIN_PASSWORD`.
+
 | Papel | Nome | E-mail | Senha | Detalhes |
 | :--- | :--- | :--- | :--- | :--- |
-| **Admin** | Administrador UNIFEB | `admin@unifeb.edu.br` | `admin123` | Permissão total de moderação e gestão |
-| **Calouro** | Lucas Calouro de Souza | `calouro@unifeb.edu.br` | `calouro123` | Sistemas de Informação (1º semestre), sem grupos ou eventos |
-| **Veterano** | Mariana Duarte | `mariana.duarte@unifeb.edu.br` | `senha123` | SI (5º semestre), criadora de grupos |
-| **Veterano** | Felipe Rocha | `felipe.rocha@unifeb.edu.br` | `senha123` | SI (3º semestre), monitor e criador de grupos |
-| **Veterana** | Beatriz Vasconcelos | `beatriz.vasconcelos@unifeb.edu.br` | `senha123` | Direito (4º semestre) |
-| **Veterano** | Gabriel Pires | `gabriel.pires@unifeb.edu.br` | `senha123` | Engenharia Civil (6º semestre) |
-| **Veterana** | Camila Fernandes | `camila.fernandes@unifeb.edu.br` | `senha123` | Odontologia (2º semestre) |
-| **Veterano** | Rafael Nogueira | `rafael.nogueira@unifeb.edu.br` | `senha123` | Administração (8º semestre) |
+| **Admin** | Administrador UNIFEB | `admin@uniflux.demo` | *(Definida via SEED_ADMIN_PASSWORD)* | Permissão total de moderação e gestão |
+| **Calouro** | Lucas Calouro de Souza | `calouro@uniflux.demo` | `calouro123` | Sistemas de Informação (1º semestre), sem grupos ou eventos |
+| **Veterano** | Mariana Duarte | `mariana.duarte@uniflux.demo` | `senha123` | SI (5º semestre), criadora de grupos |
+| **Veterano** | Felipe Rocha | `felipe.rocha@uniflux.demo` | `senha123` | SI (3º semestre), monitor e criador de grupos |
+| **Veterana** | Beatriz Vasconcelos | `beatriz.vasconcelos@uniflux.demo` | `senha123` | Direito (4º semestre) |
+| **Veterano** | Gabriel Pires | `gabriel.pires@uniflux.demo` | `senha123` | Engenharia Civil (6º semestre) |
+| **Veterana** | Camila Fernandes | `camila.fernandes@uniflux.demo` | `senha123` | Odontologia (2º semestre) |
+| **Veterano** | Rafael Nogueira | `rafael.nogueira@uniflux.demo` | `senha123` | Administração (8º semestre) |
 
 ---
 
@@ -97,7 +101,7 @@ Você pode criar gratuitamente um banco em provedores como **Neon**, **Supabase*
    - Faça uma requisição `GET http://localhost:3001/api/cursos`.
    - **Resultado esperado:** Lista com os 6 cursos cadastrados em ordem alfabética.
 3. **Login do Calouro:**
-   - Faça um `POST http://localhost:3001/api/auth/login` com `{"email": "calouro@unifeb.edu.br", "senha": "calouro123"}`.
+   - Faça um `POST http://localhost:3001/api/auth/login` com `{"email": "calouro@uniflux.demo", "senha": "calouro123"}`.
    - **Resultado esperado:** Retorno HTTP 200 com token JWT e dados do aluno sem o campo de hash de senha.
 4. **Cadastro de Novo Aluno:**
    - Faça um `POST http://localhost:3001/api/auth/cadastro` com dados válidos.

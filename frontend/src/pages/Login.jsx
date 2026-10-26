@@ -76,7 +76,7 @@ export default function Login() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="ex: aluno@unifeb.edu.br"
+              placeholder="ex: aluno@uniflux.demo"
               required
               className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan"
             />
@@ -119,39 +119,42 @@ export default function Login() {
           </button>
         </form>
 
-        {/* Atalhos para a banca de avaliação do Hackathon */}
-        <div className="mt-6 pt-5 border-t border-unifeb-border dark:border-unifeb-dark-border">
-          <div className="flex items-center space-x-1.5 text-xs font-semibold text-unifeb-gold mb-2.5">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Contas de Teste Rápido (Demonstração):</span>
+        {/* Atalhos para a banca de avaliação do Hackathon (somente quando VITE_SHOW_DEMO_LOGIN === 'true') */}
+        {import.meta.env.VITE_SHOW_DEMO_LOGIN === 'true' && (
+          <div className="mt-6 pt-5 border-t border-unifeb-border dark:border-unifeb-dark-border">
+            <div className="flex items-center space-x-1.5 text-xs font-semibold text-unifeb-gold mb-2.5">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Contas de Teste Rápido (Demonstração):</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => preencherDemo('calouro@uniflux.demo', 'calouro123')}
+                className="px-2 py-1.5 text-xs text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded"
+              >
+                <span className="block font-bold text-unifeb-navy dark:text-white">Calouro SI</span>
+                <span className="text-[10px] text-unifeb-text-muted">1º sem. (zerado)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => preencherDemo('mariana.duarte@uniflux.demo', 'senha123')}
+                className="px-2 py-1.5 text-xs text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded"
+              >
+                <span className="block font-bold text-unifeb-navy dark:text-white">Veterana SI</span>
+                <span className="text-[10px] text-unifeb-text-muted">5º sem. (em grupos)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => preencherDemo('admin@uniflux.demo', '')}
+                className="px-2 py-1.5 text-xs text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded"
+                title="Preenche o e-mail do admin; digite a senha configurada no SEED_ADMIN_PASSWORD"
+              >
+                <span className="block font-bold text-unifeb-navy dark:text-white">Administrador</span>
+                <span className="text-[10px] text-unifeb-text-muted">Senha via SEED_ADMIN_PASSWORD</span>
+              </button>
+            </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <button
-              type="button"
-              onClick={() => preencherDemo('calouro@unifeb.edu.br', 'calouro123')}
-              className="px-2 py-1.5 text-xs text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded"
-            >
-              <span className="block font-bold text-unifeb-navy dark:text-white">Calouro SI</span>
-              <span className="text-[10px] text-unifeb-text-muted">1º sem. (zerado)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => preencherDemo('mariana.duarte@unifeb.edu.br', 'senha123')}
-              className="px-2 py-1.5 text-xs text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded"
-            >
-              <span className="block font-bold text-unifeb-navy dark:text-white">Veterana SI</span>
-              <span className="text-[10px] text-unifeb-text-muted">5º sem. (em grupos)</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => preencherDemo('admin@unifeb.edu.br', 'admin123')}
-              className="px-2 py-1.5 text-xs text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded"
-            >
-              <span className="block font-bold text-unifeb-navy dark:text-white">Administrador</span>
-              <span className="text-[10px] text-unifeb-text-muted">Gestor do sistema</span>
-            </button>
-          </div>
-        </div>
+        )}
 
         {/* Link para cadastro */}
         <div className="mt-6 text-center text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted">

@@ -7,6 +7,9 @@ import Layout from './components/layout/Layout.jsx';
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
 import Cadastro from './pages/Cadastro.jsx';
+import GruposList from './pages/GruposList.jsx';
+import GrupoCriar from './pages/GrupoCriar.jsx';
+import GrupoDetalhe from './pages/GrupoDetalhe.jsx';
 import Placeholder from './pages/Placeholder.jsx';
 import NotFound from './pages/NotFound.jsx';
 
@@ -21,17 +24,10 @@ export default function App() {
               <Route path="login" element={<Login />} />
               <Route path="cadastro" element={<Cadastro />} />
               
-              {/* Rotas das próximas etapas preparadas */}
-              <Route
-                path="grupos"
-                element={
-                  <Placeholder
-                    titulo="Grupos de Estudo"
-                    etapa="Etapa 2"
-                    descricao="Listagem de grupos com busca e filtros por disciplina, criação de grupos, gestão de membros e sugestões automáticas para sua turma."
-                  />
-                }
-              />
+              {/* Módulo de Grupos (Etapa 2) */}
+              <Route path="grupos" element={<GruposList />} />
+              <Route path="grupos/novo" element={<GrupoCriar />} />
+              <Route path="grupos/:id" element={<GrupoDetalhe />} />
               <Route
                 path="eventos"
                 element={

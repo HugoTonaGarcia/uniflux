@@ -141,7 +141,7 @@ export default function Cadastro() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="ex: joao.silva@unifeb.edu.br"
+              placeholder="ex: joao.silva@uniflux.demo"
               required
               className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan"
             />

@@ -116,9 +116,9 @@
 ## DEPLOY (já preparar na Etapa 1)
 - **Back-end:** ler `PORT` do ambiente; rota `GET /api/health`; comando de build `"npm install && npx prisma generate && npx prisma migrate deploy"`; comando de start; script de seed idempotente (`npm run seed`).
 - **Front-end:** variável `VITE_API_URL`; `vercel.json` com rewrite de todas as rotas para `index.html` (React Router).
-- **Variáveis de ambiente:** `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN`, `VITE_API_URL`, todas documentadas em `.env.example`. Nunca versionar `.env`.
+- **Variáveis de ambiente:** `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN`, `VITE_API_URL`, `SEED_ADMIN_PASSWORD` (senha do admin no seed, sem valor fixo no código/docs) e `VITE_SHOW_DEMO_LOGIN` (exibir botões de login de teste só se true, desligados em produção), todas documentadas em `.env.example`. Nunca versionar `.env`.
 - **Prevenção de Cold-Start:** como a hospedagem gratuita pode "dormir", o front deve mostrar uma mensagem amigável ("Acordando o servidor, aguarde alguns segundos...") quando a primeira requisição demorar.
-- **README:** como rodar localmente, como fazer deploy, contas de demonstração (e-mail e senha fictícios) e checklist manual de testes da etapa.
+- **README:** como rodar localmente, como fazer deploy, contas de demonstração (e-mails fictícios com domínio `@uniflux.demo`) e checklist manual de testes da etapa.
 
 ---
 
@@ -129,7 +129,7 @@
 - 6 avisos;
 - 12 perguntas de FAQ;
 - 8 serviços (secretaria, biblioteca, laboratórios, etc.);
-- 1 admin e 6 alunos de exemplo com avatar/foto fictícia.
+- 1 admin e 6 alunos de exemplo com avatar/foto fictícia e domínio `@uniflux.demo`. A senha do admin é configurada via `SEED_ADMIN_PASSWORD`.
 - **Importante:** Nenhum aluno de demonstração de Sistemas de Informação 1º semestre deve estar em grupos ainda, para que a demo mostre o fluxo do calouro do zero.
 
 ---
