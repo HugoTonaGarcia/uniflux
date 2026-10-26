@@ -108,10 +108,10 @@ Para facilitar a avaliação da banca, foram criadas contas de teste com dados f
 
 | Papel | Nome | E-mail | Senha | Perfil no Sistema |
 | :--- | :--- | :--- | :--- | :--- |
-| **Calouro SI** | Lucas Calouro de Souza | `calouro@uniflux.demo` | `calouro123` | Sistemas de Informação (1º semestre), sem grupos ou eventos cadastrados |
-| **Veterana SI** | Mariana Duarte | `mariana.duarte@uniflux.demo` | `senha123` | Sistemas de Informação (5º semestre), criadora de grupos e eventos |
-| **Veterano SI** | Felipe Rocha | `felipe.rocha@uniflux.demo` | `senha123` | Sistemas de Informação (3º semestre), monitor |
-| **Veterana Direito**| Beatriz Vasconcelos | `beatriz.vasconcelos@uniflux.demo` | `senha123` | Direito (4º semestre) |
+| **Calouro SI** | Lucas Calouro de Souza | `calouro@uniflux.demo` | `calouro123` | Sistemas de Informação (1º termo), sem grupos ou eventos cadastrados |
+| **Veterana SI** | Mariana Duarte | `mariana.duarte@uniflux.demo` | `senha123` | Sistemas de Informação (5º termo), criadora de grupos e eventos |
+| **Veterano SI** | Felipe Rocha | `felipe.rocha@uniflux.demo` | `senha123` | Sistemas de Informação (3º termo), monitor |
+| **Veterana Direito**| Beatriz Vasconcelos | `beatriz.vasconcelos@uniflux.demo` | `senha123` | Direito (4º termo) |
 | **Administrador** | Administrador UNIFEB | `admin@uniflux.demo` | *(Definida via SEED_ADMIN_PASSWORD)* | Gestor institucional com acesso total de moderação |
 
 > 💡 **Dica na tela de Login:** Quando a variável `VITE_SHOW_DEMO_LOGIN=true` estiver configurada no `.env` do front-end, a página de login exibe botões de 1 clique para autopreencher as credenciais de demonstração. Em produção, os botões permanecem desligados. A senha do admin não possui valor fixo e deve ser fornecida conforme definida em `SEED_ADMIN_PASSWORD`.
@@ -134,13 +134,16 @@ Para facilitar a avaliação da banca, foram criadas contas de teste com dados f
 
 ---
 
-## 🧪 Checklist Manual de Testes (Etapas 1 e 2)
+## 🧪 Checklist Manual de Testes (Etapas 1, 2 e 3)
 
 - [ ] **Rota de Saúde:** Acessar `http://localhost:3001/api/health` e receber status 200 `{ status: "ok" }`.
 - [ ] **Acessibilidade:** Testar navegação por `Tab`, conferir o link "Pular para o conteúdo" e alternar fontes (A- / A+) e Modo Escuro.
 - [ ] **Design UNIFEB:** Verificar ausência de gradientes ou roxo, foco em tons de azul-marinho (`#1B2A5E`), azul-ciano (`#1E9FD0`) e tipografia Public Sans.
 - [ ] **Responsividade:** Alternar entre visualização desktop (barra lateral) e mobile (barra inferior fixa).
 - [ ] **Login:** Acessar com a conta do calouro (`calouro@uniflux.demo`) e verificar o avatar gerado dinamicamente com as iniciais "LS".
-- [ ] **Cadastro:** Criar uma nova conta escolhendo curso e semestre, observando o aviso de dados fictícios e o redirecionamento automático.
-- [ ] **Grupos (Etapa 2):** Listar grupos com filtros de busca, curso e semestre; criar um novo grupo; entrar e sair de grupos de forma idempotente; visualizar tela de detalhes com lista de membros.
-- [ ] **Sugestões na Tela Início (Etapa 2):** Ao logar com o calouro, visualizar automaticamente grupos sugeridos para o seu curso e semestre.
+- [ ] **Cadastro:** Criar uma nova conta escolhendo curso e termo, observando o aviso de dados fictícios e o redirecionamento automático.
+- [ ] **Grupos (Etapa 2):** Listar grupos com filtros de busca, curso e termo; criar um novo grupo; entrar e sair de grupos de forma idempotente; visualizar tela de detalhes com lista de membros.
+- [ ] **Sugestões na Tela Início (Etapa 2):** Ao logar com o calouro, visualizar automaticamente grupos sugeridos para o seu curso e termo.
+- [ ] **Recursos em Grupos (Etapa 3):** Cadastrar novos links de materiais com validação de URL (`http://` ou `https://`), listar e excluir links próprios.
+- [ ] **Eventos e Presenças (Etapa 3):** Listar eventos futuros por data, criar evento vinculado a grupo ou geral, confirmar e cancelar presença com toggle idempotente.
+- [ ] **Comentários e Respostas (Etapa 3):** Publicar comentários em grupos e eventos (máx. 500 caracteres), responder a comentários com recuo visual e ordem cronológica, exclusão própria e contagem agregada de comentários + respostas.

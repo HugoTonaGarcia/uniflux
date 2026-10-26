@@ -8,14 +8,14 @@ export default function Sidebar() {
 
   const links = [
     { to: '/', label: 'Início', icon: Home, end: true },
-    { to: '/grupos', label: 'Grupos de Estudo', icon: Users },
-    { to: '/eventos', label: 'Eventos & Palestras', icon: Calendar },
-    { to: '/mural', label: 'Mural de Avisos', icon: Bell },
-    { to: '/guia', label: 'Guia do Calouro', icon: BookOpen },
+    { to: '/grupos', label: 'Grupos de estudo', icon: Users },
+    { to: '/eventos', label: 'Eventos e palestras', icon: Calendar },
+    { to: '/mural', label: 'Mural de avisos', icon: Bell },
+    { to: '/guia', label: 'Guia do calouro', icon: BookOpen },
   ];
 
   if (isAdmin) {
-    links.push({ to: '/admin', label: 'Painel Admin', icon: ShieldCheck });
+    links.push({ to: '/admin', label: 'Painel administrativo', icon: ShieldCheck });
   }
 
   return (
@@ -44,7 +44,7 @@ export default function Sidebar() {
       </nav>
 
       {/* Rodapé informativo discreto */}
-      <div className="mt-auto px-3 pt-4 border-t border-unifeb-border dark:border-unifeb-dark-border text-[11px] text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+      <div className="mt-auto px-3 pt-4 border-t border-unifeb-border dark:border-unifeb-dark-border text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
         <p className="font-semibold text-unifeb-text dark:text-white">UNIFEB Barretos</p>
         <p>Hackathon Universitário 2026</p>
       </div>

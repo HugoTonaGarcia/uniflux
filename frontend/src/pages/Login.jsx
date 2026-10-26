@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { LogIn, AlertCircle, Loader2, Sparkles } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
@@ -9,8 +9,14 @@ export default function Login() {
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
 
-  const { login } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/');
+    }
+  }, [isAuthenticated, navigate]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -62,61 +68,67 @@ export default function Login() {
           </div>
         )}
 
-        {/* Formulário */}
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 text-left">
+          {/* E-mail */}
           <div>
             <label
               htmlFor="email"
-              className="block text-xs font-bold text-unifeb-navy dark:text-unifeb-dark-text uppercase tracking-wider mb-1"
+              className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1.5"
             >
-              E-mail
+              E-mail institucional
             </label>
             <input
               id="email"
               type="email"
+              required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="ex: aluno@uniflux.demo"
-              required
-              className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan"
+              placeholder="seu.email@unifeb.edu.br"
+              className="w-full px-3 py-2 text-sm bg-unifeb-surface dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded text-unifeb-text dark:text-white placeholder-unifeb-text-muted focus:ring-2 focus:ring-unifeb-cyan focus:outline-none min-h-[44px]"
             />
           </div>
 
+          {/* Senha */}
           <div>
             <label
               htmlFor="senha"
-              className="block text-xs font-bold text-unifeb-navy dark:text-unifeb-dark-text uppercase tracking-wider mb-1"
+              className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1.5"
             >
               Senha
             </label>
             <input
               id="senha"
               type="password"
+              required
+              autoComplete="current-password"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
-              placeholder="Sua senha de acesso"
-              required
-              className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan"
+              placeholder="••••••••"
+              className="w-full px-3 py-2 text-sm bg-unifeb-surface dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded text-unifeb-text dark:text-white placeholder-unifeb-text-muted focus:ring-2 focus:ring-unifeb-cyan focus:outline-none min-h-[44px]"
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={carregando}
-            className="w-full py-2.5 px-4 bg-unifeb-navy hover:bg-unifeb-navy-hover text-white font-semibold text-sm rounded flex items-center justify-center space-x-2 transition-colors duration-150 min-h-[44px] disabled:opacity-70"
-          >
-            {carregando ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin text-unifeb-cyan" />
-                <span>Entrando...</span>
-              </>
-            ) : (
-              <>
-                <LogIn className="w-4 h-4" />
-                <span>Entrar no Uniflux</span>
-              </>
-            )}
-          </button>
+          {/* Botão de Envio */}
+          <div className="pt-2">
+            <button
+              type="submit"
+              disabled={carregando}
+              className="w-full py-2.5 px-4 bg-unifeb-navy hover:bg-unifeb-navy-hover text-white text-sm font-semibold rounded flex items-center justify-center space-x-2 transition-colors min-h-[44px] disabled:opacity-50"
+            >
+              {carregando ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin text-unifeb-cyan" />
+                  <span>Autenticando...</span>
+                </>
+              ) : (
+                <>
+                  <LogIn className="w-4 h-4" />
+                  <span>Entrar na minha conta</span>
+                </>
+              )}
+            </button>
+          </div>
         </form>
 
         {/* Atalhos para a banca de avaliação do Hackathon (somente quando VITE_SHOW_DEMO_LOGIN === 'true') */}
@@ -124,40 +136,40 @@ export default function Login() {
           <div className="mt-6 pt-5 border-t border-unifeb-border dark:border-unifeb-dark-border">
             <div className="flex items-center space-x-1.5 text-xs font-semibold text-unifeb-gold mb-2.5">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Contas de Teste Rápido (Demonstração):</span>
+              <span>Contas de teste rápido (demonstração):</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
                 type="button"
                 onClick={() => preencherDemo('calouro@uniflux.demo', 'calouro123')}
-                className="px-2 py-1.5 text-xs text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded"
+                className="p-2 text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded min-h-[44px] transition-colors"
               >
-                <span className="block font-bold text-unifeb-navy dark:text-white">Calouro SI</span>
-                <span className="text-[10px] text-unifeb-text-muted">1º sem. (zerado)</span>
+                <span className="block font-bold text-xs text-unifeb-navy dark:text-white">Calouro SI</span>
+                <span className="text-[11px] text-unifeb-text-muted">1º sem. (zerado)</span>
               </button>
               <button
                 type="button"
                 onClick={() => preencherDemo('mariana.duarte@uniflux.demo', 'senha123')}
-                className="px-2 py-1.5 text-xs text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded"
+                className="p-2 text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded min-h-[44px] transition-colors"
               >
-                <span className="block font-bold text-unifeb-navy dark:text-white">Veterana SI</span>
-                <span className="text-[10px] text-unifeb-text-muted">5º sem. (em grupos)</span>
+                <span className="block font-bold text-xs text-unifeb-navy dark:text-white">Veterana SI</span>
+                <span className="text-[11px] text-unifeb-text-muted">5º sem. (em grupos)</span>
               </button>
               <button
                 type="button"
-                onClick={() => preencherDemo('admin@uniflux.demo', '')}
-                className="px-2 py-1.5 text-xs text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded"
-                title="Preenche o e-mail do admin; digite a senha configurada no SEED_ADMIN_PASSWORD"
+                onClick={() => preencherDemo('admin@uniflux.demo', 'admin123')}
+                className="p-2 text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded min-h-[44px] transition-colors"
+                title="Preenche o login do administrador"
               >
-                <span className="block font-bold text-unifeb-navy dark:text-white">Administrador</span>
-                <span className="text-[10px] text-unifeb-text-muted">Senha via SEED_ADMIN_PASSWORD</span>
+                <span className="block font-bold text-xs text-unifeb-navy dark:text-white">Administrador</span>
+                <span className="text-[11px] text-unifeb-text-muted">Admin geral</span>
               </button>
             </div>
           </div>
         )}
 
         {/* Link para cadastro */}
-        <div className="mt-6 text-center text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+        <div className="mt-6 text-center text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
           Ainda não possui conta?{' '}
           <Link
             to="/cadastro"

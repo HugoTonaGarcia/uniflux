@@ -19,27 +19,23 @@ export default function GrupoCriar() {
   const [carregando, setCarregando] = useState(false);
   const [carregandoCursos, setCarregandoCursos] = useState(true);
 
-  // Redireciona se não estiver logado
   useEffect(() => {
     if (!isAuthenticated) {
       navigate('/login');
     }
   }, [isAuthenticated, navigate]);
 
-  // Carregar cursos disponíveis
   useEffect(() => {
     async function carregarCursos() {
       try {
         setCarregandoCursos(true);
         const dados = await apiFetch('/api/cursos');
         setCursos(dados || []);
-        // Pré-seleciona o curso do aluno logado
         if (user?.curso_id) {
           setCursoId(String(user.curso_id));
         } else if (dados?.length > 0) {
           setCursoId(String(dados[0].id));
         }
-        // Pré-seleciona o semestre do aluno logado
         if (user?.semestre) {
           setSemestre(String(user.semestre));
         }
@@ -91,34 +87,31 @@ export default function GrupoCriar() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 text-left">
-      {/* Botão Voltar */}
       <Link
         to="/grupos"
-        className="inline-flex items-center space-x-1.5 text-xs font-semibold text-unifeb-navy dark:text-unifeb-cyan hover:underline min-h-[36px]"
+        className="inline-flex items-center space-x-1.5 text-sm font-semibold text-unifeb-navy dark:text-unifeb-cyan hover:underline min-h-[44px]"
       >
         <ArrowLeft className="w-4 h-4" />
-        <span>Voltar para Grupos de Estudo</span>
+        <span>Voltar para grupos de estudo</span>
       </Link>
 
       <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-6 sm:p-8">
         <div className="mb-6">
           <h1 className="text-2xl font-bold text-unifeb-navy dark:text-white">
-            Criar Grupo de Estudo
+            Criar grupo de estudo
           </h1>
           <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-1">
             Preencha os dados abaixo para formar uma nova comunidade de estudos para a sua disciplina.
           </p>
         </div>
 
-        {/* Aviso de Regra de Negócio */}
-        <div className="mb-6 p-3.5 bg-unifeb-cyan-subtle dark:bg-unifeb-dark-bg border border-unifeb-cyan/30 rounded flex items-start space-x-2.5 text-xs text-unifeb-text dark:text-unifeb-dark-text">
+        <div className="mb-6 p-3.5 bg-unifeb-cyan-subtle dark:bg-unifeb-dark-bg border border-unifeb-cyan/30 rounded flex items-start space-x-2.5 text-sm text-unifeb-text dark:text-unifeb-dark-text">
           <Info className="w-4 h-4 text-unifeb-cyan shrink-0 mt-0.5" />
           <span>
             Ao criar o grupo, você será vinculado automaticamente como membro e criador.
           </span>
         </div>
 
-        {/* Mensagem de Erro */}
         {erro && (
           <div
             role="alert"
@@ -130,63 +123,63 @@ export default function GrupoCriar() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Nome do Grupo */}
           <div>
             <label
               htmlFor="nome"
-              className="block text-xs font-bold text-unifeb-navy dark:text-unifeb-dark-text uppercase tracking-wider mb-1"
+              className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1.5"
             >
-              Nome do Grupo *
+              Nome do grupo *
             </label>
             <input
               id="nome"
               type="text"
+              required
+              minLength={3}
+              maxLength={100}
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              placeholder="ex: Algoritmos e Estrutura de Dados I"
-              maxLength={100}
-              required
-              className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan min-h-[44px]"
+              placeholder="Ex.: Cálculo I – estudo semanal"
+              className="w-full px-3 py-2 text-sm bg-unifeb-surface dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded text-unifeb-text dark:text-white focus:ring-2 focus:ring-unifeb-cyan focus:outline-none min-h-[44px]"
             />
           </div>
 
-          {/* Disciplina */}
           <div>
             <label
               htmlFor="disciplina"
-              className="block text-xs font-bold text-unifeb-navy dark:text-unifeb-dark-text uppercase tracking-wider mb-1"
+              className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1.5"
             >
-              Disciplina Relacionada *
+              Disciplina *
             </label>
             <input
               id="disciplina"
               type="text"
+              required
+              minLength={2}
+              maxLength={80}
               value={disciplina}
               onChange={(e) => setDisciplina(e.target.value)}
-              placeholder="ex: Algoritmos I"
-              maxLength={80}
-              required
-              className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan min-h-[44px]"
+              placeholder="Ex.: Algoritmos I, Cálculo Diferencial, etc."
+              className="w-full px-3 py-2 text-sm bg-unifeb-surface dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded text-unifeb-text dark:text-white focus:ring-2 focus:ring-unifeb-cyan focus:outline-none min-h-[44px]"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Curso */}
             <div>
               <label
                 htmlFor="curso"
-                className="block text-xs font-bold text-unifeb-navy dark:text-unifeb-dark-text uppercase tracking-wider mb-1"
+                className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1.5"
               >
                 Curso *
               </label>
               <select
                 id="curso"
+                required
+                disabled={carregandoCursos}
                 value={cursoId}
                 onChange={(e) => setCursoId(e.target.value)}
-                disabled={carregandoCursos}
-                required
-                className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan min-h-[44px]"
+                className="w-full px-3 py-2 text-sm bg-unifeb-surface dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded text-unifeb-text dark:text-white focus:ring-2 focus:ring-unifeb-cyan focus:outline-none min-h-[44px]"
               >
+                <option value="">Selecione o curso</option>
                 {cursos.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nome}
@@ -195,58 +188,56 @@ export default function GrupoCriar() {
               </select>
             </div>
 
-            {/* Semestre Recomendado */}
             <div>
               <label
                 htmlFor="semestre"
-                className="block text-xs font-bold text-unifeb-navy dark:text-unifeb-dark-text uppercase tracking-wider mb-1"
+                className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1.5"
               >
-                Semestre Recomendado
+                Termo (opcional)
               </label>
               <select
                 id="semestre"
                 value={semestre}
                 onChange={(e) => setSemestre(e.target.value)}
-                className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan min-h-[44px]"
+                className="w-full px-3 py-2 text-sm bg-unifeb-surface dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded text-unifeb-text dark:text-white focus:ring-2 focus:ring-unifeb-cyan focus:outline-none min-h-[44px]"
               >
-                <option value="">Livre (todos os semestres)</option>
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((s) => (
-                  <option key={s} value={s}>
-                    {s}º Semestre
+                <option value="">Geral (todos os termos)</option>
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((sem) => (
+                  <option key={sem} value={sem}>
+                    {sem}º termo
                   </option>
                 ))}
               </select>
             </div>
           </div>
 
-          {/* Descrição */}
           <div>
             <label
               htmlFor="descricao"
-              className="block text-xs font-bold text-unifeb-navy dark:text-unifeb-dark-text uppercase tracking-wider mb-1"
+              className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1.5"
             >
-              Descrição do Grupo *
+              Descrição do grupo *
             </label>
             <textarea
               id="descricao"
+              rows={4}
+              required
+              minLength={5}
+              maxLength={500}
               value={descricao}
               onChange={(e) => setDescricao(e.target.value)}
-              placeholder="Explique os objetivos do grupo, horários habituais de estudo e matérias que serão revisadas..."
-              rows={4}
-              maxLength={500}
-              required
-              className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan"
+              placeholder="Explique os objetivos do grupo, horários habituais de encontro e como os membros se organizam..."
+              className="w-full px-3 py-2 text-sm bg-unifeb-surface dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded text-unifeb-text dark:text-white focus:ring-2 focus:ring-unifeb-cyan focus:outline-none resize-none"
             />
-            <p className="text-[11px] text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-1 text-right">
+            <span className="block text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted text-right mt-1">
               {descricao.length}/500 caracteres
-            </p>
+            </span>
           </div>
 
-          {/* Ações */}
-          <div className="pt-4 flex items-center justify-end space-x-3">
+          <div className="pt-4 border-t border-unifeb-border dark:border-unifeb-dark-border flex flex-col sm:flex-row items-center justify-end space-y-2 sm:space-y-0 sm:space-x-3">
             <Link
               to="/grupos"
-              className="px-4 py-2 border border-unifeb-border dark:border-unifeb-dark-border rounded text-sm font-semibold text-unifeb-text-muted dark:text-unifeb-dark-text-muted hover:bg-unifeb-surface dark:hover:bg-unifeb-dark-bg transition-colors min-h-[44px] flex items-center"
+              className="w-full sm:w-auto px-4 py-2 text-sm font-semibold text-unifeb-text-muted hover:text-unifeb-navy dark:hover:text-white text-center min-h-[44px] flex items-center justify-center"
             >
               Cancelar
             </Link>
@@ -254,17 +245,17 @@ export default function GrupoCriar() {
             <button
               type="submit"
               disabled={carregando}
-              className="px-5 py-2 bg-unifeb-navy hover:bg-unifeb-navy-hover text-white text-sm font-semibold rounded flex items-center space-x-2 transition-colors min-h-[44px] disabled:opacity-70"
+              className="w-full sm:w-auto px-6 py-2 bg-unifeb-navy hover:bg-unifeb-navy-hover text-white text-sm font-semibold rounded flex items-center justify-center space-x-2 transition-colors min-h-[44px] disabled:opacity-50"
             >
               {carregando ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-unifeb-cyan" />
-                  <span>Cadastrando grupo...</span>
+                  <span>Cadastrando...</span>
                 </>
               ) : (
                 <>
                   <Plus className="w-4 h-4" />
-                  <span>Criar Grupo</span>
+                  <span>Cadastrar grupo</span>
                 </>
               )}
             </button>

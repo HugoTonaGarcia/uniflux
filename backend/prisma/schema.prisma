@@ -145,17 +145,21 @@ model Aviso {
 }
 
 model Comentario {
-  id        Int      @id @default(autoincrement())
-  autor_id  Int
-  autor     Usuario  @relation(fields: [autor_id], references: [id], onDelete: Cascade)
-  texto     String
-  grupo_id  Int?
-  grupo     Grupo?   @relation(fields: [grupo_id], references: [id], onDelete: Cascade)
-  evento_id Int?
-  evento    Evento?  @relation(fields: [evento_id], references: [id], onDelete: Cascade)
-  oculto    Boolean  @default(false)
-  criado_em DateTime @default(now())
+  id                Int          @id @default(autoincrement())
+  autor_id          Int
+  autor             Usuario      @relation(fields: [autor_id], references: [id], onDelete: Cascade)
+  texto             String
+  grupo_id          Int?
+  grupo             Grupo?       @relation(fields: [grupo_id], references: [id], onDelete: Cascade)
+  evento_id         Int?
+  evento            Evento?      @relation(fields: [evento_id], references: [id], onDelete: Cascade)
+  comentario_pai_id Int?
+  comentario_pai    Comentario?  @relation("ComentariosRespostas", fields: [comentario_pai_id], references: [id], onDelete: Cascade)
+  respostas         Comentario[] @relation("ComentariosRespostas")
+  oculto            Boolean      @default(false)
+  criado_em         DateTime     @default(now())
 
+  @@index([comentario_pai_id])
   @@map("comentarios")
 }
 

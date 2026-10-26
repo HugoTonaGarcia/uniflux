@@ -17,17 +17,21 @@ export default function Cadastro() {
   const [erro, setErro] = useState('');
   const [submetendo, setSubmetendo] = useState(false);
 
-  const { cadastro } = useAuth();
+  const { cadastro, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  // Carregar lista de cursos cadastrados no backend
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/');
+    }
+  }, [isAuthenticated, navigate]);
+
   useEffect(() => {
     async function carregarCursos() {
       try {
         const dados = await apiFetch('/api/cursos');
-        setCursos(dados);
-        if (dados.length > 0) {
-          // Seleciona Sistemas de Informação por padrão se existir
+        setCursos(dados || []);
+        if (dados?.length > 0) {
           const cursoSI = dados.find((c) => c.nome.includes('Sistemas'));
           setCursoId(cursoSI ? cursoSI.id.toString() : dados[0].id.toString());
         }
@@ -73,32 +77,30 @@ export default function Cadastro() {
   };
 
   return (
-    <div className="max-w-lg mx-auto pt-4 md:pt-8">
+    <div className="max-w-lg mx-auto pt-4 md:pt-8 text-left">
       <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-6 sm:p-8">
-        {/* Aviso de Demonstração exigido */}
-        <div className="mb-5 px-3 py-2 bg-unifeb-surface dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+        {/* Aviso de demonstração exigido */}
+        <div className="mb-5 px-3.5 py-2.5 bg-unifeb-surface dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
           <span className="font-semibold text-unifeb-gold mr-1">Aviso:</span>
           Versão de demonstração: use dados fictícios.
         </div>
 
         {/* Cabeçalho */}
         <div className="flex items-center justify-between mb-6">
-          <div className="text-left">
+          <div>
             <h1 className="text-2xl font-bold text-unifeb-navy dark:text-white">
-              Criar Conta Acadêmica
+              Criar conta acadêmica
             </h1>
-            <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-0.5">
+            <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-1">
               Junte-se à comunidade estudantil da UNIFEB.
             </p>
           </div>
-          {/* Prévia do Avatar gerado pelas iniciais */}
           <div className="text-center">
             <Avatar nome={nome || 'Seu Nome'} tamanho="lg" />
-            <span className="block text-[10px] text-unifeb-text-muted mt-1">Prévia</span>
+            <span className="block text-xs text-unifeb-text-muted mt-1">Prévia</span>
           </div>
         </div>
 
-        {/* Mensagem de erro */}
         {erro && (
           <div
             role="alert"
@@ -109,41 +111,40 @@ export default function Cadastro() {
           </div>
         )}
 
-        {/* Formulário */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label
               htmlFor="nome"
-              className="block text-xs font-bold text-unifeb-navy dark:text-unifeb-dark-text uppercase tracking-wider mb-1"
+              className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1.5"
             >
-              Nome Completo
+              Nome completo
             </label>
             <input
               id="nome"
               type="text"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              placeholder="ex: João da Silva"
+              placeholder="Ex.: Lucas Souza"
               required
-              className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan"
+              className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:ring-2 focus:ring-unifeb-cyan min-h-[44px]"
             />
           </div>
 
           <div>
             <label
               htmlFor="email"
-              className="block text-xs font-bold text-unifeb-navy dark:text-unifeb-dark-text uppercase tracking-wider mb-1"
+              className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1.5"
             >
-              E-mail Institucional
+              E-mail institucional
             </label>
             <input
               id="email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="ex: joao.silva@uniflux.demo"
+              placeholder="Ex.: lucas.souza@uniflux.demo"
               required
-              className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan"
+              className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:ring-2 focus:ring-unifeb-cyan min-h-[44px]"
             />
           </div>
 
@@ -151,22 +152,21 @@ export default function Cadastro() {
             <div>
               <label
                 htmlFor="curso"
-                className="block text-xs font-bold text-unifeb-navy dark:text-unifeb-dark-text uppercase tracking-wider mb-1"
+                className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1.5"
               >
-                Curso de Graduação
+                Curso de graduação
               </label>
               {carregandoCursos ? (
-                <div className="px-3 py-2 text-xs text-unifeb-text-muted border rounded flex items-center space-x-2">
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Carregando cursos...</span>
+                <div className="px-3 py-2 text-sm text-unifeb-text-muted border rounded flex items-center space-x-2 min-h-[44px]">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Carregando...</span>
                 </div>
               ) : (
                 <select
                   id="curso"
                   value={cursoId}
                   onChange={(e) => setCursoId(e.target.value)}
-                  required
-                  className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan"
+                  className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:ring-2 focus:ring-unifeb-cyan min-h-[44px]"
                 >
                   {cursos.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -180,20 +180,19 @@ export default function Cadastro() {
             <div>
               <label
                 htmlFor="semestre"
-                className="block text-xs font-bold text-unifeb-navy dark:text-unifeb-dark-text uppercase tracking-wider mb-1"
+                className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1.5"
               >
-                Semestre Atual
+                Termo
               </label>
               <select
                 id="semestre"
                 value={semestre}
                 onChange={(e) => setSemestre(e.target.value)}
-                required
-                className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan"
+                className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:ring-2 focus:ring-unifeb-cyan min-h-[44px]"
               >
-                {Array.from({ length: 10 }, (_, i) => i + 1).map((s) => (
-                  <option key={s} value={s}>
-                    {s}º Semestre {s === 1 ? '(Calouro)' : ''}
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((sem) => (
+                  <option key={sem} value={sem}>
+                    {sem}º termo
                   </option>
                 ))}
               </select>
@@ -203,48 +202,46 @@ export default function Cadastro() {
           <div>
             <label
               htmlFor="senha"
-              className="block text-xs font-bold text-unifeb-navy dark:text-unifeb-dark-text uppercase tracking-wider mb-1"
+              className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1.5"
             >
-              Criar Senha
+              Senha de acesso
             </label>
             <input
               id="senha"
               type="password"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
-              placeholder="Mínimo de 6 caracteres"
+              placeholder="Mínimo 6 caracteres"
               required
               minLength={6}
-              className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:border-unifeb-cyan"
+              className="w-full px-3 py-2 text-sm border border-unifeb-border dark:border-unifeb-dark-border rounded bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:ring-2 focus:ring-unifeb-cyan min-h-[44px]"
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={submetendo}
-            className="w-full py-2.5 px-4 bg-unifeb-navy hover:bg-unifeb-navy-hover text-white font-semibold text-sm rounded flex items-center justify-center space-x-2 transition-colors duration-150 min-h-[44px] disabled:opacity-70 mt-2"
-          >
-            {submetendo ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin text-unifeb-cyan" />
-                <span>Criando conta...</span>
-              </>
-            ) : (
-              <>
-                <UserPlus className="w-4 h-4" />
-                <span>Concluir Cadastro</span>
-              </>
-            )}
-          </button>
+          <div className="pt-2">
+            <button
+              type="submit"
+              disabled={submetendo}
+              className="w-full py-2.5 px-4 bg-unifeb-navy hover:bg-unifeb-navy-hover text-white text-sm font-semibold rounded flex items-center justify-center space-x-2 transition-colors min-h-[44px] disabled:opacity-50"
+            >
+              {submetendo ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin text-unifeb-cyan" />
+                  <span>Cadastrando...</span>
+                </>
+              ) : (
+                <>
+                  <UserPlus className="w-4 h-4" />
+                  <span>Cadastrar minha conta</span>
+                </>
+              )}
+            </button>
+          </div>
         </form>
 
-        {/* Link para login */}
-        <div className="mt-6 text-center text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+        <div className="mt-6 text-center text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
           Já possui cadastro?{' '}
-          <Link
-            to="/login"
-            className="text-unifeb-cyan hover:underline font-bold"
-          >
+          <Link to="/login" className="text-unifeb-cyan hover:underline font-bold">
             Faça login aqui
           </Link>
         </div>

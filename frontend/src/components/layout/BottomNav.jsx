@@ -25,7 +25,7 @@ export default function BottomNav() {
               to={item.to}
               end={item.end}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center text-[11px] min-h-[44px] transition-colors duration-150 ${
+                `flex flex-col items-center justify-center text-xs min-h-[44px] transition-colors duration-150 ${
                   isActive
                     ? 'text-unifeb-navy font-bold dark:text-unifeb-cyan'
                     : 'text-unifeb-text-muted hover:text-unifeb-navy dark:text-unifeb-dark-text-muted dark:hover:text-white'

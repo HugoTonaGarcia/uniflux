@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ThemeProvider } from './contexts/ThemeContext.jsx';
 import { AuthProvider } from './contexts/AuthContext.jsx';
 import Layout from './components/layout/Layout.jsx';
+import ProtectedRoute from './components/common/ProtectedRoute.jsx';
 
 import Home from './pages/Home.jsx';
 import Login from './pages/Login.jsx';
@@ -10,6 +11,9 @@ import Cadastro from './pages/Cadastro.jsx';
 import GruposList from './pages/GruposList.jsx';
 import GrupoCriar from './pages/GrupoCriar.jsx';
 import GrupoDetalhe from './pages/GrupoDetalhe.jsx';
+import EventosList from './pages/EventosList.jsx';
+import EventoCriar from './pages/EventoCriar.jsx';
+import EventoDetalhe from './pages/EventoDetalhe.jsx';
 import Placeholder from './pages/Placeholder.jsx';
 import NotFound from './pages/NotFound.jsx';
 
@@ -20,62 +24,115 @@ export default function App() {
         <AuthProvider>
           <Routes>
             <Route path="/" element={<Layout />}>
-              <Route index element={<Home />} />
+              {/* Rotas Públicas */}
               <Route path="login" element={<Login />} />
               <Route path="cadastro" element={<Cadastro />} />
-              
-              {/* Módulo de Grupos (Etapa 2) */}
-              <Route path="grupos" element={<GruposList />} />
-              <Route path="grupos/novo" element={<GrupoCriar />} />
-              <Route path="grupos/:id" element={<GrupoDetalhe />} />
+
+              {/* Rotas Protegidas (Visitantes são redirecionados para /login) */}
               <Route
-                path="eventos"
+                index
                 element={
-                  <Placeholder
-                    titulo="Eventos & Palestras"
-                    etapa="Etapa 3"
-                    descricao="Calendário acadêmico de eventos, palestras e workshops com confirmação e cancelamento de presença com um clique."
-                  />
+                  <ProtectedRoute>
+                    <Home />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Grupos de Estudo */}
+              <Route
+                path="grupos"
+                element={
+                  <ProtectedRoute>
+                    <GruposList />
+                  </ProtectedRoute>
                 }
               />
               <Route
+                path="grupos/novo"
+                element={
+                  <ProtectedRoute>
+                    <GrupoCriar />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="grupos/:id"
+                element={
+                  <ProtectedRoute>
+                    <GrupoDetalhe />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Eventos e Palestras (Etapa 3) */}
+              <Route
+                path="eventos"
+                element={
+                  <ProtectedRoute>
+                    <EventosList />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="eventos/novo"
+                element={
+                  <ProtectedRoute>
+                    <EventoCriar />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="eventos/:id"
+                element={
+                  <ProtectedRoute>
+                    <EventoDetalhe />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Módulos em Construção (Sem menção a etapas ou tecnologias) */}
+              <Route
                 path="mural"
                 element={
-                  <Placeholder
-                    titulo="Mural de Avisos"
-                    etapa="Etapa 4"
-                    descricao="Mural de comunicados oficiais e recados entre turmas, filtrados inteligentemente pelo seu curso e semestre."
-                  />
+                  <ProtectedRoute>
+                    <Placeholder
+                      titulo="Mural de avisos"
+                      descricao="Mural de comunicados oficiais e recados entre turmas, filtrados pelo seu curso e termo."
+                    />
+                  </ProtectedRoute>
                 }
               />
               <Route
                 path="guia"
                 element={
-                  <Placeholder
-                    titulo="Guia do Calouro"
-                    etapa="Etapa 4"
-                    descricao="Central com perguntas frequentes (FAQ) categorizadas com busca rápida e lista de serviços do campus com blocos, salas e horários."
-                  />
+                  <ProtectedRoute>
+                    <Placeholder
+                      titulo="Guia do calouro"
+                      descricao="Central de dúvidas frequentes e serviços do campus com blocos, salas e horários de atendimento."
+                    />
+                  </ProtectedRoute>
                 }
               />
               <Route
                 path="perfil"
                 element={
-                  <Placeholder
-                    titulo="Meu Perfil"
-                    etapa="Etapa 4"
-                    descricao="Visualização e edição dos seus dados, upload de foto com compressão no cliente, preferências e meus grupos."
-                  />
+                  <ProtectedRoute>
+                    <Placeholder
+                      titulo="Minha conta"
+                      descricao="Visualização e gerenciamento dos seus dados e preferências no Uniflux."
+                    />
+                  </ProtectedRoute>
                 }
               />
               <Route
                 path="admin"
                 element={
-                  <Placeholder
-                    titulo="Painel de Moderação"
-                    etapa="Etapa 5"
-                    descricao="Ferramentas administrativas para moderação de conteúdo, ocultar/reexibir itens e gerenciamento de FAQ e serviços."
-                  />
+                  <ProtectedRoute>
+                    <Placeholder
+                      titulo="Painel administrativo"
+                      descricao="Ferramentas institucionais de moderação de conteúdo e gestão do campus."
+                    />
+                  </ProtectedRoute>
                 }
               />
 

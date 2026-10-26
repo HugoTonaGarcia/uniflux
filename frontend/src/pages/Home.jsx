@@ -1,383 +1,386 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Users,
   Calendar,
-  Bell,
   BookOpen,
-  CheckCircle2,
   ArrowRight,
-  Plus,
   UserPlus,
   Loader2,
-  Sparkles,
+  CheckCircle2,
+  MapPin,
+  Clock,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { apiFetch } from '../services/api.js';
 import Avatar from '../components/common/Avatar.jsx';
+import { formatarDataHora } from '../utils/date.js';
 
 export default function Home() {
-  const { user, isAuthenticated } = useAuth();
+  const { user } = useAuth();
+  const navigate = useNavigate();
 
-  const [sugestoes, setSugestoes] = useState(null);
-  const [carregandoSugestoes, setCarregandoSugestoes] = useState(false);
-  const [acaoCarregando, setAcaoCarregando] = useState({});
+  const [dadosHome, setDadosHome] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+  const [acaoGrupoCarregando, setAcaoGrupoCarregando] = useState({});
 
-  const carregarSugestoes = useCallback(async () => {
-    if (!isAuthenticated) return;
+  const carregarDadosHome = useCallback(async () => {
     try {
-      setCarregandoSugestoes(true);
+      setCarregando(true);
       const dados = await apiFetch('/api/sugestoes');
-      setSugestoes(dados);
+      setDadosHome(dados);
     } catch (err) {
-      console.error('Erro ao buscar sugestões automáticas:', err);
+      console.error('Erro ao carregar dados da página inicial:', err);
     } finally {
-      setCarregandoSugestoes(false);
+      setCarregando(false);
     }
-  }, [isAuthenticated]);
+  }, []);
 
   useEffect(() => {
-    carregarSugestoes();
-  }, [carregarSugestoes]);
+    carregarDadosHome();
+  }, [carregarDadosHome]);
 
-  // Ação rápida para entrar em grupo sugerido direto pela Home
-  const handleEntrarGrupo = async (grupoId) => {
+  const primeiroNome = user?.nome ? user.nome.trim().split(' ')[0] : 'Estudante';
+
+  // Entrar diretamente em grupo sugerido
+  const handleEntrarGrupo = async (e, grupoId) => {
+    e.preventDefault();
+    e.stopPropagation();
+
     try {
-      setAcaoCarregando((prev) => ({ ...prev, [grupoId]: true }));
+      setAcaoGrupoCarregando((prev) => ({ ...prev, [grupoId]: true }));
       await apiFetch(`/api/grupos/${grupoId}/entrar`, { method: 'POST' });
-      // Recarrega as sugestões para mover o grupo para "meus grupos"
-      await carregarSugestoes();
+      await carregarDadosHome();
     } catch (err) {
       alert(err.message || 'Erro ao entrar no grupo.');
     } finally {
-      setAcaoCarregando((prev) => ({ ...prev, [grupoId]: false }));
+      setAcaoGrupoCarregando((prev) => ({ ...prev, [grupoId]: false }));
     }
   };
 
   return (
-    <div className="space-y-6 text-left">
-      {/* Cabeçalho de Boas-Vindas */}
+    <div className="space-y-8 text-left">
+      {/* Cabeçalho simplificado com saudação curta e dados do aluno */}
       <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-5 sm:p-6">
-        {isAuthenticated ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center space-x-4">
-              <Avatar nome={user?.nome} tamanho="lg" />
-              <div>
-                <h1 className="text-xl sm:text-2xl font-bold text-unifeb-navy dark:text-white">
-                  Olá, {user?.nome?.split(' ')[0]}.
-                </h1>
-                <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-0.5">
-                  Curso: <strong className="text-unifeb-navy dark:text-white font-semibold">{user?.curso?.nome}</strong> ({user?.semestre}º Semestre)
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-2">
-              <span className="inline-flex items-center px-2.5 py-1 rounded text-xs font-semibold bg-unifeb-success-bg text-unifeb-success border border-green-200">
-                <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                Sessão Ativa
-              </span>
-            </div>
-          </div>
-        ) : (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center space-x-4">
+            <Avatar nome={user?.nome} tamanho="lg" />
             <div>
               <h1 className="text-xl sm:text-2xl font-bold text-unifeb-navy dark:text-white">
-                Portal Uniflux UNIFEB
+                Olá, {primeiroNome}
               </h1>
-              <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-1">
-                Conecte-se com sua turma, grupos de estudos e eventos acadêmicos.
+              <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-0.5">
+                {user?.curso?.nome} • {user?.semestre}º termo
               </p>
             </div>
-            <div className="flex items-center space-x-2">
-              <Link
-                to="/login"
-                className="px-4 py-2 text-xs font-semibold bg-unifeb-navy hover:bg-unifeb-navy-hover text-white rounded transition-colors duration-150 min-h-[44px] flex items-center justify-center"
-              >
-                Acessar Minha Conta
-              </Link>
-            </div>
           </div>
-        )}
-      </div>
 
-      {/* Alerta de orientações para calouro zerado */}
-      {isAuthenticated && sugestoes?.calouro_zerado && (
-        <div className="p-4 bg-unifeb-cyan-subtle dark:bg-unifeb-dark-card border border-unifeb-cyan/30 rounded-lg text-sm flex items-start space-x-3">
-          <Sparkles className="w-5 h-5 text-unifeb-cyan shrink-0 mt-0.5" />
-          <div>
-            <p className="font-bold text-unifeb-navy dark:text-white">
-              Boas-vindas ao UNIFEB, calouro!
-            </p>
-            <p className="text-unifeb-text dark:text-unifeb-dark-text mt-1 text-xs sm:text-sm leading-relaxed">
-              Você ainda não entrou em nenhum grupo. Veja os sugeridos para o seu curso logo abaixo e participe com um clique.
-            </p>
-          </div>
-        </div>
-      )}
-
-      {/* Sugestões Automáticas de Grupos (Etapa 2) */}
-      {isAuthenticated && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-bold text-unifeb-navy dark:text-white flex items-center space-x-2">
-                <span>Grupos Sugeridos para Você</span>
-                <span className="text-[11px] font-semibold text-unifeb-navy dark:text-unifeb-cyan bg-unifeb-surface dark:bg-unifeb-dark-bg px-2 py-0.5 border border-unifeb-border dark:border-unifeb-dark-border rounded">
-                  {user?.curso?.nome}
-                </span>
-              </h2>
-              <p className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-0.5">
-                Baseado no seu curso e semestre. Grupos com maior atividade entre seus colegas.
-              </p>
-            </div>
-
+          <div className="flex items-center space-x-2">
             <Link
-              to="/grupos"
-              className="text-xs font-bold text-unifeb-cyan hover:underline flex items-center space-x-1 shrink-0"
+              to="/grupos/novo"
+              className="px-4 py-2 text-sm font-semibold bg-unifeb-navy hover:bg-unifeb-navy-hover text-white rounded transition-colors min-h-[44px] flex items-center justify-center"
             >
-              <span>Ver todos</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              Criar grupo de estudo
             </Link>
           </div>
+        </div>
+      </div>
 
-          {carregandoSugestoes ? (
-            <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-8 text-center">
-              <Loader2 className="w-5 h-5 animate-spin text-unifeb-cyan mx-auto mb-2" />
-              <p className="text-xs text-unifeb-text-muted">
-                Carregando recomendações da sua turma...
-              </p>
+      {carregando ? (
+        <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-12 text-center">
+          <Loader2 className="w-6 h-6 animate-spin text-unifeb-cyan mx-auto mb-2" />
+          <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+            Carregando seus grupos e eventos...
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Seção 1: Grupos para o seu curso */}
+          <section className="space-y-3" aria-labelledby="secao-grupos-curso">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2
+                  id="secao-grupos-curso"
+                  className="text-lg font-bold text-unifeb-navy dark:text-white"
+                >
+                  Grupos para o seu curso
+                </h2>
+                <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                  Recomendações com base na sua turma de {user?.curso?.nome}.
+                </p>
+              </div>
+
+              <Link
+                to="/grupos"
+                className="text-sm font-semibold text-unifeb-cyan hover:underline flex items-center space-x-1 shrink-0 min-h-[44px]"
+              >
+                <span>Ver todos</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
             </div>
-          ) : sugestoes?.grupos_sugeridos?.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {sugestoes.grupos_sugeridos.map((grupo) => {
-                const entrando = acaoCarregando[grupo.id];
 
-                return (
+            {dadosHome?.grupos_sugeridos?.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {dadosHome.grupos_sugeridos.map((grupo) => {
+                  const entrando = acaoGrupoCarregando[grupo.id];
+
+                  return (
+                    <div
+                      key={grupo.id}
+                      onClick={() => navigate(`/grupos/${grupo.id}`)}
+                      className="p-5 bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg flex flex-col justify-between hover:border-unifeb-cyan cursor-pointer transition-colors"
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') navigate(`/grupos/${grupo.id}`);
+                      }}
+                    >
+                      <div>
+                        <div className="flex items-center justify-between text-xs text-unifeb-text-muted mb-2">
+                          <span className="font-semibold text-unifeb-navy dark:text-white bg-unifeb-surface dark:bg-unifeb-dark-bg px-2 py-0.5 rounded border border-unifeb-border dark:border-unifeb-dark-border">
+                            {grupo.semestre ? `${grupo.semestre}º termo` : 'Todos os termos'}
+                          </span>
+                          <span>
+                            {grupo.total_membros} {grupo.total_membros === 1 ? 'membro' : 'membros'}
+                          </span>
+                        </div>
+
+                        <h3 className="font-bold text-base text-unifeb-navy dark:text-white leading-snug">
+                          {grupo.nome}
+                        </h3>
+
+                        <div className="flex items-center space-x-1.5 text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-1.5 font-medium">
+                          <BookOpen className="w-4 h-4 text-unifeb-cyan shrink-0" />
+                          <span className="truncate">{grupo.disciplina}</span>
+                        </div>
+
+                        <p className="text-sm text-unifeb-text dark:text-unifeb-dark-text mt-2.5 line-clamp-2 leading-relaxed">
+                          {grupo.descricao}
+                        </p>
+                      </div>
+
+                      <div className="mt-4 pt-3 border-t border-unifeb-border dark:border-unifeb-dark-border flex items-center justify-between">
+                        <span className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                          Clique para ver detalhes
+                        </span>
+
+                        <button
+                          type="button"
+                          disabled={entrando}
+                          onClick={(e) => handleEntrarGrupo(e, grupo.id)}
+                          className="px-3.5 py-1.5 bg-unifeb-navy hover:bg-unifeb-navy-hover text-white text-sm font-semibold rounded flex items-center space-x-1.5 transition-colors min-h-[44px]"
+                        >
+                          {entrando ? (
+                            <Loader2 className="w-4 h-4 animate-spin text-unifeb-cyan" />
+                          ) : (
+                            <>
+                              <UserPlus className="w-4 h-4" />
+                              <span>Entrar</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-6 text-center text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                Você já participa de todos os grupos recomendados para o seu curso e termo.
+              </div>
+            )}
+          </section>
+
+          {/* Seção 2: Meus grupos */}
+          {dadosHome?.meus_grupos?.length > 0 && (
+            <section className="space-y-3" aria-labelledby="secao-meus-grupos">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2
+                    id="secao-meus-grupos"
+                    className="text-lg font-bold text-unifeb-navy dark:text-white"
+                  >
+                    Meus grupos
+                  </h2>
+                  <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                    Grupos em que você participa ativamente.
+                  </p>
+                </div>
+
+                <Link
+                  to="/grupos"
+                  className="text-sm font-semibold text-unifeb-cyan hover:underline flex items-center space-x-1 shrink-0 min-h-[44px]"
+                >
+                  <span>Gerenciar grupos</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {dadosHome.meus_grupos.map((g) => (
                   <div
-                    key={grupo.id}
-                    className="p-4 bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg flex flex-col justify-between hover:border-unifeb-cyan transition-colors"
+                    key={g.id}
+                    onClick={() => navigate(`/grupos/${g.id}`)}
+                    className="p-4 bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg hover:border-unifeb-cyan cursor-pointer transition-colors"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') navigate(`/grupos/${g.id}`);
+                    }}
+                  >
+                    <div className="flex items-center justify-between text-xs text-unifeb-text-muted mb-1.5">
+                      <span className="font-semibold text-unifeb-cyan">{g.disciplina}</span>
+                      <span>
+                        {g.total_membros} {g.total_membros === 1 ? 'membro' : 'membros'}
+                      </span>
+                    </div>
+                    <h3 className="font-bold text-base text-unifeb-navy dark:text-white truncate">
+                      {g.nome}
+                    </h3>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Seção 3: Eventos para você (Etapa 3 - Requisito D) */}
+          <section className="space-y-3" aria-labelledby="secao-eventos-voce">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2
+                  id="secao-eventos-voce"
+                  className="text-lg font-bold text-unifeb-navy dark:text-white"
+                >
+                  Eventos para você
+                </h2>
+                <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                  Atividades e palestras futuras recomendadas para a sua graduação.
+                </p>
+              </div>
+
+              <Link
+                to="/eventos"
+                className="text-sm font-semibold text-unifeb-cyan hover:underline flex items-center space-x-1 shrink-0 min-h-[44px]"
+              >
+                <span>Ver todos os eventos</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            {dadosHome?.eventos_para_voce?.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {dadosHome.eventos_para_voce.map((ev) => (
+                  <div
+                    key={ev.id}
+                    onClick={() => navigate(`/eventos/${ev.id}`)}
+                    className="p-5 bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg hover:border-unifeb-cyan cursor-pointer transition-colors flex flex-col justify-between"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') navigate(`/eventos/${ev.id}`);
+                    }}
                   >
                     <div>
-                      <div className="flex items-center justify-between text-[11px] text-unifeb-text-muted mb-2">
-                        <span className="font-semibold text-unifeb-navy dark:text-white bg-unifeb-surface dark:bg-unifeb-dark-bg px-1.5 py-0.5 rounded border border-unifeb-border dark:border-unifeb-dark-border">
-                          {grupo.semestre ? `${grupo.semestre}º Semestre` : 'Geral'}
-                        </span>
-                        <span>{grupo.total_membros} {grupo.total_membros === 1 ? 'membro' : 'membros'}</span>
+                      <div className="flex items-center space-x-2 text-xs font-semibold text-unifeb-cyan mb-2">
+                        <Calendar className="w-4 h-4 shrink-0" />
+                        <span>{formatarDataHora(ev.data_hora)}</span>
                       </div>
 
-                      <Link
-                        to={`/grupos/${grupo.id}`}
-                        className="block font-bold text-sm text-unifeb-navy dark:text-white hover:text-unifeb-cyan transition-colors"
-                      >
-                        {grupo.nome}
-                      </Link>
+                      <h3 className="font-bold text-base text-unifeb-navy dark:text-white leading-snug">
+                        {ev.titulo}
+                      </h3>
 
-                      <div className="flex items-center space-x-1 text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-1 font-medium">
-                        <BookOpen className="w-3 h-3 text-unifeb-cyan shrink-0" />
-                        <span className="truncate">{grupo.disciplina}</span>
+                      <div className="flex items-center space-x-1.5 text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-2">
+                        <MapPin className="w-4 h-4 shrink-0 text-unifeb-text-muted" />
+                        <span className="truncate">{ev.local}</span>
                       </div>
 
-                      <p className="text-xs text-unifeb-text dark:text-unifeb-dark-text mt-2 line-clamp-2 leading-relaxed">
-                        {grupo.descricao}
+                      <p className="text-sm text-unifeb-text dark:text-unifeb-dark-text mt-2 line-clamp-2 leading-relaxed">
+                        {ev.descricao}
                       </p>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-unifeb-border dark:border-unifeb-dark-border flex items-center justify-between gap-2">
-                      <Link
-                        to={`/grupos/${grupo.id}`}
-                        className="text-xs font-semibold text-unifeb-text-muted dark:text-unifeb-dark-text-muted hover:underline"
-                      >
-                        Ver detalhes
-                      </Link>
-
-                      <button
-                        type="button"
-                        disabled={entrando}
-                        onClick={() => handleEntrarGrupo(grupo.id)}
-                        className="px-3 py-1.5 bg-unifeb-navy hover:bg-unifeb-navy-hover text-white text-xs font-semibold rounded flex items-center space-x-1 transition-colors min-h-[36px]"
-                      >
-                        {entrando ? (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        ) : (
-                          <>
-                            <UserPlus className="w-3.5 h-3.5" />
-                            <span>Entrar</span>
-                          </>
-                        )}
-                      </button>
+                    <div className="mt-4 pt-3 border-t border-unifeb-border dark:border-unifeb-dark-border flex items-center justify-between text-sm">
+                      <span className="text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                        {ev.total_confirmados} confirmados
+                      </span>
+                      <span className="text-unifeb-cyan font-semibold hover:underline">
+                        Ver detalhes e confirmar presença
+                      </span>
                     </div>
                   </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-5 text-center text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
-              Você já está participando de todos os grupos sugeridos para o seu semestre!
-              <div className="mt-2">
-                <Link to="/grupos" className="text-unifeb-cyan hover:underline font-bold">
-                  Clique aqui para explorar todos os grupos ou criar um novo grupo.
+                ))}
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-6 text-center text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                Nenhum novo evento futuro pendente de confirmação no momento.
+              </div>
+            )}
+          </section>
+
+          {/* Seção 4: Meus próximos eventos (Etapa 3 - Requisito D) */}
+          {dadosHome?.meus_proximos_eventos?.length > 0 && (
+            <section className="space-y-3" aria-labelledby="secao-meus-eventos">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2
+                    id="secao-meus-eventos"
+                    className="text-lg font-bold text-unifeb-navy dark:text-white"
+                  >
+                    Meus próximos eventos
+                  </h2>
+                  <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                    Atividades em que você confirmou presença ou é o organizador.
+                  </p>
+                </div>
+
+                <Link
+                  to="/eventos"
+                  className="text-sm font-semibold text-unifeb-cyan hover:underline flex items-center space-x-1 shrink-0 min-h-[44px]"
+                >
+                  <span>Ver todos</span>
+                  <ArrowRight className="w-4 h-4" />
                 </Link>
               </div>
-            </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {dadosHome.meus_proximos_eventos.map((ev) => (
+                  <div
+                    key={ev.id}
+                    onClick={() => navigate(`/eventos/${ev.id}`)}
+                    className="p-5 bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg hover:border-unifeb-cyan cursor-pointer transition-colors"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') navigate(`/eventos/${ev.id}`);
+                    }}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="flex items-center space-x-2 text-xs font-semibold text-unifeb-cyan">
+                        <Clock className="w-4 h-4" />
+                        <span>{formatarDataHora(ev.data_hora)}</span>
+                      </div>
+                      <span className="inline-flex items-center px-2 py-0.5 text-xs font-semibold bg-unifeb-success-bg text-unifeb-success border border-green-200 rounded">
+                        <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                        Presença confirmada
+                      </span>
+                    </div>
+
+                    <h3 className="font-bold text-base text-unifeb-navy dark:text-white leading-snug">
+                      {ev.titulo}
+                    </h3>
+
+                    <div className="flex items-center space-x-1.5 text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-2">
+                      <MapPin className="w-4 h-4 shrink-0 text-unifeb-text-muted" />
+                      <span className="truncate">{ev.local}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
           )}
-        </div>
+        </>
       )}
-
-      {/* Seção Meus Grupos (se o aluno já participar de grupos) */}
-      {isAuthenticated && sugestoes?.meus_grupos?.length > 0 && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-bold text-unifeb-navy dark:text-white">
-              Meus Grupos de Estudo ({sugestoes.total_grupos_participando})
-            </h2>
-            <Link
-              to="/grupos"
-              className="text-xs font-bold text-unifeb-cyan hover:underline flex items-center space-x-1"
-            >
-              <span>Gerenciar grupos</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {sugestoes.meus_grupos.map((g) => (
-              <Link
-                key={g.id}
-                to={`/grupos/${g.id}`}
-                className="p-3.5 bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg hover:border-unifeb-cyan transition-colors group"
-              >
-                <div className="flex items-center justify-between text-[11px] text-unifeb-text-muted mb-1">
-                  <span className="font-semibold text-unifeb-cyan">
-                    {g.disciplina}
-                  </span>
-                  <span>{g.total_membros} {g.total_membros === 1 ? 'membro' : 'membros'}</span>
-                </div>
-                <h3 className="font-bold text-xs sm:text-sm text-unifeb-navy dark:text-white group-hover:text-unifeb-cyan transition-colors truncate">
-                  {g.nome}
-                </h3>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Grid de módulos do sistema */}
-      <div>
-        <h2 className="text-base font-bold text-unifeb-navy dark:text-white mb-3">
-          Módulos da Plataforma
-        </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Link
-            to="/grupos"
-            className="p-4 bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg hover:border-unifeb-cyan transition-colors duration-150 group"
-          >
-            <div className="w-9 h-9 rounded bg-unifeb-surface dark:bg-unifeb-dark-bg text-unifeb-cyan flex items-center justify-center mb-3">
-              <Users className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-sm text-unifeb-navy dark:text-white group-hover:text-unifeb-cyan">
-              Grupos de Estudo
-            </h3>
-            <p className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-1 leading-relaxed">
-              Encontre colegas de disciplina, compartilhe resumos e tire dúvidas.
-            </p>
-          </Link>
-
-          <Link
-            to="/eventos"
-            className="p-4 bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg hover:border-unifeb-cyan transition-colors duration-150 group"
-          >
-            <div className="w-9 h-9 rounded bg-unifeb-surface dark:bg-unifeb-dark-bg text-unifeb-cyan flex items-center justify-center mb-3">
-              <Calendar className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-sm text-unifeb-navy dark:text-white group-hover:text-unifeb-cyan">
-              Eventos & Palestras
-            </h3>
-            <p className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-1 leading-relaxed">
-              Confirme presença em workshops, palestras e atividades acadêmicas.
-            </p>
-          </Link>
-
-          <Link
-            to="/mural"
-            className="p-4 bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg hover:border-unifeb-cyan transition-colors duration-150 group"
-          >
-            <div className="w-9 h-9 rounded bg-unifeb-surface dark:bg-unifeb-dark-bg text-unifeb-cyan flex items-center justify-center mb-3">
-              <Bell className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-sm text-unifeb-navy dark:text-white group-hover:text-unifeb-cyan">
-              Mural de Avisos
-            </h3>
-            <p className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-1 leading-relaxed">
-              Comunicados oficiais da coordenação e avisos entre turmas.
-            </p>
-          </Link>
-
-          <Link
-            to="/guia"
-            className="p-4 bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg hover:border-unifeb-cyan transition-colors duration-150 group"
-          >
-            <div className="w-9 h-9 rounded bg-unifeb-surface dark:bg-unifeb-dark-bg text-unifeb-cyan flex items-center justify-center mb-3">
-              <BookOpen className="w-5 h-5" />
-            </div>
-            <h3 className="font-bold text-sm text-unifeb-navy dark:text-white group-hover:text-unifeb-cyan">
-              Guia do Calouro
-            </h3>
-            <p className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-1 leading-relaxed">
-              Dúvidas frequentes, horários dos blocos, secretaria e laboratórios.
-            </p>
-          </Link>
-        </div>
-      </div>
-
-      {/* Cartão de progresso das Etapas Concluídas */}
-      <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-5 text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
-        <h3 className="font-bold text-sm text-unifeb-navy dark:text-white mb-2">
-          Status da Implementação: Etapas 1 e 2 Concluídas
-        </h3>
-        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <li className="flex items-center space-x-1.5 text-unifeb-success">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Monorepo (/backend e /frontend) configurado com ESM</span>
-          </li>
-          <li className="flex items-center space-x-1.5 text-unifeb-success">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Schema do Prisma, migrations e seed idempotente</span>
-          </li>
-          <li className="flex items-center space-x-1.5 text-unifeb-success">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Design tokens UNIFEB, fontes Public Sans autohospedadas</span>
-          </li>
-          <li className="flex items-center space-x-1.5 text-unifeb-success">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Layout responsivo (mobile bottom bar + desktop sidebar)</span>
-          </li>
-          <li className="flex items-center space-x-1.5 text-unifeb-success">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Acessibilidade: A-/A+, modo escuro, WCAG AA, skip link</span>
-          </li>
-          <li className="flex items-center space-x-1.5 text-unifeb-success">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Autenticação JWT (7 dias) e cadastro de alunos</span>
-          </li>
-          <li className="flex items-center space-x-1.5 text-unifeb-success">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Grupos de estudo: listagem com busca, filtros de curso/semestre</span>
-          </li>
-          <li className="flex items-center space-x-1.5 text-unifeb-success">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Criação de grupos, auto-adesão do criador e detalhe com membros</span>
-          </li>
-          <li className="flex items-center space-x-1.5 text-unifeb-success">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Ações idempotentes de entrar e sair de grupos</span>
-          </li>
-          <li className="flex items-center space-x-1.5 text-unifeb-success">
-            <CheckCircle2 className="w-4 h-4 shrink-0" />
-            <span>Sugestões automáticas no Início baseadas em curso e semestre</span>
-          </li>
-        </ul>
-      </div>
     </div>
   );
 }

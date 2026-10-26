@@ -22,10 +22,10 @@ const cadastroSchema = z.object({
   curso_id: z.coerce.number({ required_error: 'O curso é obrigatório.' })
     .int()
     .positive('Curso inválido.'),
-  semestre: z.coerce.number({ required_error: 'O semestre é obrigatório.' })
+  semestre: z.coerce.number({ required_error: 'O termo é obrigatório.' })
     .int()
-    .min(1, 'O semestre deve ser entre 1 e 10.')
-    .max(10, 'O semestre deve ser entre 1 e 10.'),
+    .min(1, 'O termo deve ser entre 1 e 10.')
+    .max(10, 'O termo deve ser entre 1 e 10.'),
 });
 
 const loginSchema = z.object({

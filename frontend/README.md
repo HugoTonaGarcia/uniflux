@@ -83,7 +83,7 @@ cp .env.example .env
    - Acesse `/cadastro`.
    - Verifique a mensagem: *"Versão de demonstração: use dados fictícios."*
    - Observe a prévia do avatar com as iniciais do nome sendo atualizada em tempo real.
-   - Selecione o curso e semestre e envie o formulário. O login automático deve redirecionar para a Home.
+   - Selecione o curso e termo e envie o formulário. O login automático deve redirecionar para a Home.
 4. **Login e Demonstração Rápida:**
    - Acesse `/login`.
    - Clique no botão "Calouro SI" para autopreencher as credenciais de teste do seed.

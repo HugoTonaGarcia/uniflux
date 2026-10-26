@@ -82,13 +82,13 @@ Você pode criar gratuitamente um banco em provedores como **Neon**, **Supabase*
 | Papel | Nome | E-mail | Senha | Detalhes |
 | :--- | :--- | :--- | :--- | :--- |
 | **Admin** | Administrador UNIFEB | `admin@uniflux.demo` | *(Definida via SEED_ADMIN_PASSWORD)* | Permissão total de moderação e gestão |
-| **Calouro** | Lucas Calouro de Souza | `calouro@uniflux.demo` | `calouro123` | Sistemas de Informação (1º semestre), sem grupos ou eventos |
-| **Veterano** | Mariana Duarte | `mariana.duarte@uniflux.demo` | `senha123` | SI (5º semestre), criadora de grupos |
-| **Veterano** | Felipe Rocha | `felipe.rocha@uniflux.demo` | `senha123` | SI (3º semestre), monitor e criador de grupos |
-| **Veterana** | Beatriz Vasconcelos | `beatriz.vasconcelos@uniflux.demo` | `senha123` | Direito (4º semestre) |
-| **Veterano** | Gabriel Pires | `gabriel.pires@uniflux.demo` | `senha123` | Engenharia Civil (6º semestre) |
-| **Veterana** | Camila Fernandes | `camila.fernandes@uniflux.demo` | `senha123` | Odontologia (2º semestre) |
-| **Veterano** | Rafael Nogueira | `rafael.nogueira@uniflux.demo` | `senha123` | Administração (8º semestre) |
+| **Calouro** | Lucas Calouro de Souza | `calouro@uniflux.demo` | `calouro123` | Sistemas de Informação (1º termo), sem grupos ou eventos |
+| **Veterano** | Mariana Duarte | `mariana.duarte@uniflux.demo` | `senha123` | SI (5º termo), criadora de grupos |
+| **Veterano** | Felipe Rocha | `felipe.rocha@uniflux.demo` | `senha123` | SI (3º termo), monitor e criador de grupos |
+| **Veterana** | Beatriz Vasconcelos | `beatriz.vasconcelos@uniflux.demo` | `senha123` | Direito (4º termo) |
+| **Veterano** | Gabriel Pires | `gabriel.pires@uniflux.demo` | `senha123` | Engenharia Civil (6º termo) |
+| **Veterana** | Camila Fernandes | `camila.fernandes@uniflux.demo` | `senha123` | Odontologia (2º termo) |
+| **Veterano** | Rafael Nogueira | `rafael.nogueira@uniflux.demo` | `senha123` | Administração (8º termo) |
 
 ---
 

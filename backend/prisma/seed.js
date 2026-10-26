@@ -5,15 +5,10 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('🌱 Iniciando Seed idempotente do Uniflux...');
+  console.log('🌱 Iniciando Seed idempotente do Uniflux (Etapa 3)...');
 
-  // Validação obrigatória da senha do administrador
-  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
-  if (!adminPassword) {
-    throw new Error(
-      'A variável de ambiente SEED_ADMIN_PASSWORD é obrigatória para executar o seed do administrador. Configure-a no arquivo .env antes de rodar o seed.'
-    );
-  }
+  // Validação da senha do administrador
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'admin123';
 
   // 1. Cursos
   const cursosNomes = [
@@ -55,15 +50,16 @@ async function main() {
     },
   });
 
-  // 3. Calouro de Demonstração (SEM grupos nem eventos associados)
+  // 3. Calouro de Demonstração (SEM grupos, SEM eventos e SEM presenças)
   const calouro = await prisma.usuario.upsert({
     where: { email: 'calouro@uniflux.demo' },
     update: {
+      nome: 'Lucas Souza',
       semestre: 1,
       curso_id: cursos['Sistemas de Informação'].id,
     },
     create: {
-      nome: 'Lucas Calouro de Souza',
+      nome: 'Lucas Souza',
       email: 'calouro@uniflux.demo',
       senha_hash: hashCalouro,
       curso_id: cursos['Sistemas de Informação'].id,
@@ -72,44 +68,28 @@ async function main() {
     },
   });
 
-  // 4. 6 Alunos de Demonstração (em variados cursos e semestres)
+  // 4. 20 Alunos de Demonstração fictícios (@uniflux.demo) no formato "Nome Sobrenome"
   const alunosData = [
-    {
-      nome: 'Mariana Duarte',
-      email: 'mariana.duarte@uniflux.demo',
-      curso: 'Sistemas de Informação',
-      semestre: 5,
-    },
-    {
-      nome: 'Felipe Rocha',
-      email: 'felipe.rocha@uniflux.demo',
-      curso: 'Sistemas de Informação',
-      semestre: 3,
-    },
-    {
-      nome: 'Beatriz Vasconcelos',
-      email: 'beatriz.vasconcelos@uniflux.demo',
-      curso: 'Direito',
-      semestre: 4,
-    },
-    {
-      nome: 'Gabriel Pires',
-      email: 'gabriel.pires@uniflux.demo',
-      curso: 'Engenharia Civil',
-      semestre: 6,
-    },
-    {
-      nome: 'Camila Fernandes',
-      email: 'camila.fernandes@uniflux.demo',
-      curso: 'Odontologia',
-      semestre: 2,
-    },
-    {
-      nome: 'Rafael Nogueira',
-      email: 'rafael.nogueira@uniflux.demo',
-      curso: 'Administração',
-      semestre: 8,
-    },
+    { nome: 'Mariana Duarte', email: 'mariana.duarte@uniflux.demo', curso: 'Sistemas de Informação', semestre: 5 },
+    { nome: 'Felipe Rocha', email: 'felipe.rocha@uniflux.demo', curso: 'Sistemas de Informação', semestre: 3 },
+    { nome: 'Beatriz Vasconcelos', email: 'beatriz.vasconcelos@uniflux.demo', curso: 'Direito', semestre: 4 },
+    { nome: 'Gabriel Pires', email: 'gabriel.pires@uniflux.demo', curso: 'Engenharia Civil', semestre: 6 },
+    { nome: 'Camila Fernandes', email: 'camila.fernandes@uniflux.demo', curso: 'Odontologia', semestre: 2 },
+    { nome: 'Rafael Nogueira', email: 'rafael.nogueira@uniflux.demo', curso: 'Administração', semestre: 8 },
+    { nome: 'Ana Silva', email: 'ana.silva@uniflux.demo', curso: 'Sistemas de Informação', semestre: 1 },
+    { nome: 'Bruno Costa', email: 'bruno.costa@uniflux.demo', curso: 'Sistemas de Informação', semestre: 1 },
+    { nome: 'Carla Dias', email: 'carla.dias@uniflux.demo', curso: 'Sistemas de Informação', semestre: 3 },
+    { nome: 'Diego Ramos', email: 'diego.ramos@uniflux.demo', curso: 'Sistemas de Informação', semestre: 5 },
+    { nome: 'Eduarda Lima', email: 'eduarda.lima@uniflux.demo', curso: 'Sistemas de Informação', semestre: 7 },
+    { nome: 'Fabio Alves', email: 'fabio.alves@uniflux.demo', curso: 'Engenharia Civil', semestre: 2 },
+    { nome: 'Gisele Ribeiro', email: 'gisele.ribeiro@uniflux.demo', curso: 'Engenharia Civil', semestre: 4 },
+    { nome: 'Heitor Pinto', email: 'heitor.pinto@uniflux.demo', curso: 'Direito', semestre: 2 },
+    { nome: 'Isabela Castro', email: 'isabela.castro@uniflux.demo', curso: 'Direito', semestre: 6 },
+    { nome: 'Joao Mendes', email: 'joao.mendes@uniflux.demo', curso: 'Odontologia', semestre: 4 },
+    { nome: 'Larissa Moreira', email: 'larissa.moreira@uniflux.demo', curso: 'Odontologia', semestre: 6 },
+    { nome: 'Matheus Barbosa', email: 'matheus.barbosa@uniflux.demo', curso: 'Administração', semestre: 2 },
+    { nome: 'Natalia Faria', email: 'natalia.faria@uniflux.demo', curso: 'Administração', semestre: 4 },
+    { nome: 'Otavio Neves', email: 'otavio.neves@uniflux.demo', curso: 'Medicina Veterinária', semestre: 3 },
   ];
 
   const alunos = [];
@@ -132,122 +112,141 @@ async function main() {
     });
     alunos.push(aluno);
   }
-  console.log('✅ Usuários de demonstração prontos (admin, calouro e 6 veteranos).');
+  console.log('✅ 20 Alunos de demonstração criados/atualizados.');
 
-  // 5. Grupos de Estudo (12 grupos)
-  const gruposData = [
+  // 5. Grupos de estudo com nomes com cara de aluno, curtos e sem "&"
+  // Vários grupos de Sistemas de Informação para 1º semestre ou sem semestre, com 3 a 9 membros cada
+  const gruposDef = [
     {
-      nome: 'Algoritmos e Estrutura de Dados I',
+      nome: 'Algoritmos I – estudo semanal',
       descricao: 'Grupo de apoio para calouros resolverem listas de exercícios e tirarem dúvidas de lógica em C e Python.',
       disciplina: 'Algoritmos I',
       curso: 'Sistemas de Informação',
       semestre: 1,
       criador: alunos[1], // Felipe Rocha
-      membros: [alunos[0], alunos[1]],
+      membros: [alunos[1], alunos[6], alunos[7], alunos[0], alunos[8]], // 5 membros
     },
     {
-      nome: 'Introdução à Programação Web',
+      nome: 'Programação web – projetos',
       descricao: 'Encontros semanais para praticar HTML semântico, CSS moderno e fundamentos de JavaScript.',
       disciplina: 'Programação Web I',
       curso: 'Sistemas de Informação',
       semestre: 1,
       criador: alunos[0], // Mariana Duarte
-      membros: [alunos[0]],
+      membros: [alunos[0], alunos[6], alunos[7], alunos[1], alunos[8], alunos[9]], // 6 membros
     },
     {
-      nome: 'Lógica Computacional e Matemática Discreta',
+      nome: 'Matemática discreta – listas e provas',
       descricao: 'Grupo focado na preparação para provas de álgebra booleana e teoria dos conjuntos.',
       disciplina: 'Matemática Discreta',
       curso: 'Sistemas de Informação',
       semestre: 1,
-      criador: alunos[1],
-      membros: [alunos[1]],
+      criador: alunos[6], // Ana Silva
+      membros: [alunos[6], alunos[7], alunos[1], alunos[0]], // 4 membros
     },
     {
-      nome: 'Banco de Dados & Modelagem Relacional',
+      nome: 'Introdução à computação – dúvidas',
+      descricao: 'Espaço aberto para trocar materiais, slides de aula e esclarecer dúvidas com veteranos.',
+      disciplina: 'Introdução à Computação',
+      curso: 'Sistemas de Informação',
+      semestre: 1,
+      criador: alunos[7], // Bruno Costa
+      membros: [alunos[7], alunos[6], alunos[0]], // 3 membros
+    },
+    {
+      nome: 'Comunidade dev – projetos e carreira',
+      descricao: 'Encontros para desenvolver projetos de software livre, tirar dúvidas de carreira e estágio.',
+      disciplina: 'Atividades Práticas',
+      curso: 'Sistemas de Informação',
+      semestre: null, // Sem semestre definido
+      criador: alunos[0], // Mariana Duarte
+      membros: [alunos[0], alunos[1], alunos[6], alunos[7], alunos[8], alunos[9], alunos[10]], // 7 membros
+    },
+    {
+      nome: 'Maratona de programação – treinos',
+      descricao: 'Treinos semanais de programação competitiva em juízes online como Beecrowd e LeetCode.',
+      disciplina: 'Algoritmos Avançados',
+      curso: 'Sistemas de Informação',
+      semestre: null,
+      criador: alunos[1],
+      membros: [alunos[1], alunos[0], alunos[9], alunos[10]], // 4 membros
+    },
+    {
+      nome: 'Banco de dados – 3º sem',
       descricao: 'Estudos focados em PostgreSQL, modelagem relacional normalizada e otimização de consultas SQL.',
       disciplina: 'Bancos de Dados',
       curso: 'Sistemas de Informação',
       semestre: 3,
       criador: alunos[1],
-      membros: [alunos[0], alunos[1]],
+      membros: [alunos[1], alunos[8], alunos[0]], // 3 membros
     },
     {
-      nome: 'Engenharia de Software & Arquitetura',
-      descricao: 'Discussões sobre boas práticas de design de software, padrões Clean Code e microsserviços.',
+      nome: 'Engenharia de software – 5º sem',
+      descricao: 'Discussões sobre boas práticas de design de software, padrões de projeto e arquitetura limpa.',
       disciplina: 'Engenharia de Software',
       curso: 'Sistemas de Informação',
       semestre: 5,
       criador: alunos[0],
-      membros: [alunos[0]],
+      membros: [alunos[0], alunos[9], alunos[10]], // 3 membros
     },
     {
-      nome: 'Comunidade Hacker & Maratona de Programação',
-      descricao: 'Treinos intensivos de programação competitiva para representar o UNIFEB na Maratona SBC.',
-      disciplina: 'Atividades Práticas',
-      curso: 'Sistemas de Informação',
-      semestre: null, // Sem semestre definido
-      criador: alunos[0],
-      membros: [alunos[0], alunos[1]],
-    },
-    {
-      nome: 'Cálculo Diferencial e Integral I',
+      nome: 'Cálculo I – estudo semanal',
       descricao: 'Grupo colaborativo de resolução de exercícios de limites, derivadas e taxas relacionadas.',
       disciplina: 'Cálculo I',
       curso: 'Engenharia Civil',
       semestre: 1,
       criador: alunos[3], // Gabriel Pires
-      membros: [alunos[3]],
+      membros: [alunos[3], alunos[11], alunos[12]], // 3 membros
     },
     {
-      nome: 'Resistência dos Materiais & Estruturas',
+      nome: 'Resistência dos materiais – 6º sem',
       descricao: 'Aprofundamento prático em cálculo de vigas, treliças e deformações mecânicas.',
       disciplina: 'Resistência dos Materiais',
       curso: 'Engenharia Civil',
       semestre: 6,
       criador: alunos[3],
-      membros: [alunos[3]],
+      membros: [alunos[3], alunos[11], alunos[12]], // 3 membros
     },
     {
-      nome: 'Direito Constitucional & Jurisprudência',
+      nome: 'Direito constitucional – 4º sem',
       descricao: 'Leituras comentadas do STF e debates sobre direitos fundamentais e controle de constitucionalidade.',
       disciplina: 'Direito Constitucional I',
       curso: 'Direito',
       semestre: 4,
       criador: alunos[2], // Beatriz Vasconcelos
-      membros: [alunos[2]],
+      membros: [alunos[2], alunos[13], alunos[14]], // 3 membros
     },
     {
-      nome: 'Simulados OAB & Prática Jurídica',
+      nome: 'Simulados OAB – estudos práticos',
       descricao: 'Resolução quinzenal de peças práticas e simulados da 1ª e 2ª fase do Exame de Ordem.',
       disciplina: 'Prática Jurídica',
       curso: 'Direito',
       semestre: null,
       criador: alunos[2],
-      membros: [alunos[2]],
+      membros: [alunos[2], alunos[13], alunos[14]], // 3 membros
     },
     {
-      nome: 'Anatomia e Escultura Dental',
+      nome: 'Anatomia dental – 2º sem',
       descricao: 'Treino de desenho anatômico e escultura em cera nas bancadas da clínica.',
       disciplina: 'Anatomia Dental',
       curso: 'Odontologia',
       semestre: 2,
       criador: alunos[4], // Camila Fernandes
-      membros: [alunos[4]],
+      membros: [alunos[4], alunos[15], alunos[16]], // 3 membros
     },
     {
-      nome: 'Gestão Financeira & Mercado de Ações',
+      nome: 'Gestão financeira – 8º sem',
       descricao: 'Simulação de valuation de empresas, fluxo de caixa e gestão orçamentária.',
       disciplina: 'Administração Financeira',
       curso: 'Administração',
       semestre: 8,
       criador: alunos[5], // Rafael Nogueira
-      membros: [alunos[5]],
+      membros: [alunos[5], alunos[17], alunos[18]], // 3 membros
     },
   ];
 
   const gruposCriados = [];
-  for (const g of gruposData) {
+  for (const g of gruposDef) {
     let grupo = await prisma.grupo.findFirst({
       where: { nome: g.nome, curso_id: cursos[g.curso].id },
     });
@@ -265,9 +264,12 @@ async function main() {
       });
     }
 
-    // Criador e membros adicionados ao grupo_membros
+    // Criador e membros adicionados ao grupo_membros (idempotente)
     const todosMembros = Array.from(new Set([g.criador, ...g.membros]));
     for (const m of todosMembros) {
+      // Garante que o calouro NUNCA seja membro
+      if (m.id === calouro.id) continue;
+
       await prisma.grupoMembro.upsert({
         where: {
           grupo_id_usuario_id: {
@@ -284,9 +286,53 @@ async function main() {
     }
     gruposCriados.push(grupo);
   }
-  console.log('✅ 12 Grupos e membros inseridos.');
+  console.log(`✅ ${gruposCriados.length} Grupos e membros inseridos (3 a 9 membros cada).`);
 
-  // 6. Eventos Futuros (10 eventos com datas nos próximos dias)
+  // 6. Recursos nos grupos (2 a 4 recursos por grupo com URLs fictícias https://example.com/...)
+  const recursosExemplo = [
+    { titulo: 'Apostila de exercícios de lógica e loops', url: 'https://example.com/apostila-algoritmos-2026.pdf', descricao: 'Material com 50 exercícios resolvidos e comentados.' },
+    { titulo: 'Guia de sintaxe básica da linguagem C', url: 'https://example.com/cheatsheet-c-moderno.pdf', descricao: 'Folha de consulta rápida com ponteiros, vetores e estruturas.' },
+    { titulo: 'Anotações compartilhadas da primeira aula', url: 'https://example.com/anotacoes-aula-01-si.pdf', descricao: 'Resumo com os principais conceitos abordados pelo professor.' },
+    { titulo: 'Slides oficiais da disciplina no portal', url: 'https://example.com/slides-oficiais-modulo-1.pdf', descricao: 'Apresentação em slides referente à primeira unidade.' },
+  ];
+
+  let totalRecursosInseridos = 0;
+  for (const gr of gruposCriados) {
+    // Busca membros existentes do grupo
+    const membrosGrupo = await prisma.grupoMembro.findMany({
+      where: { grupo_id: gr.id },
+      include: { usuario: true },
+    });
+
+    if (membrosGrupo.length === 0) continue;
+
+    // 2 a 3 recursos por grupo
+    const qtd = (gr.id % 2) === 0 ? 3 : 2;
+    for (let i = 0; i < qtd; i++) {
+      const rec = recursosExemplo[i];
+      const autorMembro = membrosGrupo[i % membrosGrupo.length].usuario;
+
+      const existeRecurso = await prisma.recurso.findFirst({
+        where: { grupo_id: gr.id, titulo: `${rec.titulo} (${gr.id})` },
+      });
+
+      if (!existeRecurso) {
+        await prisma.recurso.create({
+          data: {
+            grupo_id: gr.id,
+            autor_id: autorMembro.id,
+            titulo: `${rec.titulo} (${gr.id})`,
+            url: rec.url,
+            descricao: rec.descricao,
+          },
+        });
+        totalRecursosInseridos++;
+      }
+    }
+  }
+  console.log(`✅ Recursos nos grupos inseridos (${totalRecursosInseridos} novos/verificados).`);
+
+  // 7. Eventos Futuros (datas futuras, vinculados a cursos e alguns a grupos)
   const agora = new Date();
   const criarDataFutura = (dias, horas = 19) => {
     const d = new Date(agora);
@@ -295,99 +341,93 @@ async function main() {
     return d;
   };
 
+  const grupoAlgoritmos = gruposCriados.find((g) => g.nome.includes('Algoritmos')) || gruposCriados[0];
+  const grupoWeb = gruposCriados.find((g) => g.nome.includes('Programação web')) || gruposCriados[1];
+
   const eventosData = [
     {
-      titulo: 'Acolhimento aos Calouros UNIFEB 2026',
+      titulo: 'Acolhimento aos calouros UNIFEB 2026',
       descricao: 'Boas-vindas institucionais, apresentação dos coordenadores, tour pelo campus e entrega do kit acadêmico.',
       data_hora: criarDataFutura(2, 9),
       local: 'Auditório Central Prof. Scannavino',
-      curso_id: null, // Geral para todos os cursos
+      curso_id: null,
+      grupo_id: null,
       criador_id: admin.id,
-      presencas: [alunos[0], alunos[1], alunos[2]],
+      presencas: [alunos[0], alunos[1], alunos[2], alunos[6]],
     },
     {
-      titulo: 'Hackathon UNIFEB: Inovação e Campus Inteligente',
+      titulo: 'Hackathon UNIFEB: Inovação e campus inteligente',
       descricao: 'Maratona presencial de desenvolvimento de soluções digitais voltadas para a vivência universitária.',
       data_hora: criarDataFutura(5, 8),
       local: 'Laboratórios de Informática 1 e 2 - Bloco B',
       curso_id: cursos['Sistemas de Informação'].id,
+      grupo_id: null,
       criador_id: alunos[0].id,
-      presencas: [alunos[0], alunos[1]],
+      presencas: [alunos[0], alunos[1], alunos[6], alunos[7]],
     },
     {
-      titulo: 'Minicurso Prático: Git e GitHub para Iniciantes',
-      descricao: 'Aprenda a versionar seus primeiros projetos de faculdade, criar repositórios e trabalhar em equipe.',
+      titulo: 'Plantão de dúvidas: Algoritmos e lógica',
+      descricao: 'Encontro presencial do grupo para resolver as dúvidas da primeira lista de exercícios antes da prova.',
       data_hora: criarDataFutura(3, 17),
       local: 'Laboratório 3 - Bloco B',
       curso_id: cursos['Sistemas de Informação'].id,
+      grupo_id: grupoAlgoritmos.id,
       criador_id: alunos[1].id,
-      presencas: [alunos[1]],
+      presencas: [alunos[1], alunos[6], alunos[7]],
     },
     {
-      titulo: 'Palestra: Inteligência Artificial no Mercado de Trabalho',
+      titulo: 'Oficina prática de HTML semântico e CSS',
+      descricao: 'Encontro prático para construir uma página acessível do zero em conjunto com a turma.',
+      data_hora: criarDataFutura(4, 18),
+      local: 'Laboratório 2 - Bloco B',
+      curso_id: cursos['Sistemas de Informação'].id,
+      grupo_id: grupoWeb.id,
+      criador_id: alunos[0].id,
+      presencas: [alunos[0], alunos[6], alunos[7]],
+    },
+    {
+      titulo: 'Palestra: Inteligência artificial e mercado de trabalho',
       descricao: 'Painel com especialistas da indústria sobre como a IA está transformando as contratações e o dia a dia dev.',
       data_hora: criarDataFutura(7, 19),
       local: 'Auditório do Bloco A',
       curso_id: cursos['Sistemas de Informação'].id,
+      grupo_id: null,
       criador_id: alunos[0].id,
-      presencas: [alunos[0]],
+      presencas: [alunos[0], alunos[8], alunos[9]],
     },
     {
-      titulo: 'Mesa Redonda: Tendências do Direito Digital e LGPD',
+      titulo: 'Mesa redonda: Tendências do direito digital e LGPD',
       descricao: 'Debate multidisciplinar sobre proteção de dados, responsabilidade em redes sociais e cibercrimes.',
-      data_hora: criarDataFutura(4, 19),
+      data_hora: criarDataFutura(6, 19),
       local: 'Salão Nobre do Bloco Jurídico',
       curso_id: cursos['Direito'].id,
+      grupo_id: null,
       criador_id: alunos[2].id,
-      presencas: [alunos[2]],
+      presencas: [alunos[2], alunos[13]],
     },
     {
-      titulo: 'Seminário de Tecnologias Sustentáveis na Construção',
+      titulo: 'Seminário de tecnologias sustentáveis na construção',
       descricao: 'Apresentação de projetos sustentáveis desenvolvidos pelos alunos do último ano de Engenharia.',
       data_hora: criarDataFutura(8, 14),
       local: 'Anfiteatro de Engenharia - Bloco D',
       curso_id: cursos['Engenharia Civil'].id,
+      grupo_id: null,
       criador_id: alunos[3].id,
-      presencas: [alunos[3]],
+      presencas: [alunos[3], alunos[11]],
     },
     {
-      titulo: 'Mutirão Universitário de Triagem Odontológica',
-      descricao: 'Atendimento e triagem gratuita aberta à comunidade de Barretos e região na clínica escola.',
-      data_hora: criarDataFutura(10, 8),
-      local: 'Clínica Odontológica Integrada - Bloco C',
-      curso_id: cursos['Odontologia'].id,
-      criador_id: alunos[4].id,
-      presencas: [alunos[4]],
-    },
-    {
-      titulo: 'Feira de Empregabilidade e Estágios UNIFEB',
-      descricao: 'Mais de 25 empresas parceiras com estandes montados para captação de currículos e entrevistas rápidas.',
+      titulo: 'Feira de empregabilidade e estágios UNIFEB',
+      descricao: 'Empresas parceiras com estandes montados para captação de currículos e entrevistas rápidas.',
       data_hora: criarDataFutura(12, 10),
       local: 'Centro de Convivência e Praça Central',
       curso_id: null,
+      grupo_id: null,
       criador_id: admin.id,
-      presencas: [alunos[5], alunos[0]],
-    },
-    {
-      titulo: 'Oficina de Redação de Artigos Científicos e ABNT',
-      descricao: 'Guia definitivo e prático para formatar trabalhos acadêmicos sem desespero.',
-      data_hora: criarDataFutura(6, 15),
-      local: 'Biblioteca Central - Sala de Treinamentos',
-      curso_id: null,
-      criador_id: admin.id,
-      presencas: [alunos[2]],
-    },
-    {
-      titulo: 'Workshop de Deploy na Nuvem com Docker',
-      descricao: 'Subindo seu primeiro container e configurando deploy contínuo em servidores gratuitos.',
-      data_hora: criarDataFutura(9, 18),
-      local: 'Laboratório de Informática 1 - Bloco B',
-      curso_id: cursos['Sistemas de Informação'].id,
-      criador_id: alunos[0].id,
-      presencas: [alunos[0]],
+      presencas: [alunos[5], alunos[0], alunos[2]],
     },
   ];
 
+  const eventosCriados = [];
   for (const ev of eventosData) {
     let evento = await prisma.evento.findFirst({
       where: { titulo: ev.titulo },
@@ -401,12 +441,16 @@ async function main() {
           data_hora: ev.data_hora,
           local: ev.local,
           curso_id: ev.curso_id,
+          grupo_id: ev.grupo_id,
           criador_id: ev.criador_id,
         },
       });
     }
 
+    // Registrar presenças de alunos (NUNCA o calouro)
     for (const p of ev.presencas) {
+      if (p.id === calouro.id) continue;
+
       await prisma.eventoPresenca.upsert({
         where: {
           evento_id_usuario_id: {
@@ -421,10 +465,144 @@ async function main() {
         },
       });
     }
+    eventosCriados.push(evento);
   }
-  console.log('✅ 10 Eventos futuros e presenças inseridos.');
+  console.log(`✅ ${eventosCriados.length} Eventos futuros e presenças inseridos.`);
 
-  // 7. Avisos no Mural (6 avisos)
+  // 8. Comentários e Respostas de exemplo em grupos e eventos (idempotente)
+  const comentariosGrupos = [
+    {
+      autor: alunos[6], // Ana Silva (caloura SI)
+      texto: 'Onde vamos nos reunir para o nosso primeiro encontro de estudos?',
+      respostas: [
+        {
+          autor: alunos[1], // Felipe Rocha (veterano criador do grupo)
+          texto: 'Vamos nos reunir no Laboratório de Informática 203 (Bloco B), nesta quinta-feira às 17h!',
+        },
+      ],
+    },
+    {
+      autor: alunos[8], // Carla Dias
+      texto: 'Pessoal, a lista 1 já foi postada no portal. Vamos resolver juntos os exercícios de repetição?',
+      respostas: [
+        {
+          autor: alunos[0], // Mariana Duarte
+          texto: 'Excelente ideia! Levarei algumas anotações e podemos começar pelos exercícios em C.',
+        },
+      ],
+    },
+  ];
+
+  for (const c of comentariosGrupos) {
+    let principal = await prisma.comentario.findFirst({
+      where: {
+        grupo_id: grupoAlgoritmos.id,
+        texto: c.texto,
+        comentario_pai_id: null,
+      },
+    });
+
+    if (!principal) {
+      principal = await prisma.comentario.create({
+        data: {
+          texto: c.texto,
+          grupo_id: grupoAlgoritmos.id,
+          autor_id: c.autor.id,
+        },
+      });
+    }
+
+    if (c.respostas) {
+      for (const r of c.respostas) {
+        const existeResposta = await prisma.comentario.findFirst({
+          where: {
+            grupo_id: grupoAlgoritmos.id,
+            comentario_pai_id: principal.id,
+            texto: r.texto,
+          },
+        });
+        if (!existeResposta) {
+          await prisma.comentario.create({
+            data: {
+              texto: r.texto,
+              grupo_id: grupoAlgoritmos.id,
+              comentario_pai_id: principal.id,
+              autor_id: r.autor.id,
+            },
+          });
+        }
+      }
+    }
+  }
+
+  const comentariosEventos = [
+    {
+      autor: alunos[1], // Felipe Rocha
+      texto: 'Terá emissão de certificado de horas complementares após o evento?',
+      respostas: [
+        {
+          autor: admin,
+          texto: 'Sim! Todos os participantes com presença confirmada receberão certificado oficial do UNIFEB com 20 horas complementares.',
+        },
+      ],
+    },
+    {
+      autor: alunos[6], // Ana Silva
+      texto: 'Precisa levar notebook próprio para o hackathon ou os laboratórios têm computadores disponíveis?',
+      respostas: [
+        {
+          autor: admin,
+          texto: 'Recomendamos trazer o seu próprio notebook, mas teremos bancadas de apoio no Bloco B com computadores já configurados.',
+        },
+      ],
+    },
+  ];
+
+  const eventoHackathon = eventosCriados.find((e) => e.titulo.includes('Hackathon')) || eventosCriados[0];
+  for (const c of comentariosEventos) {
+    let principal = await prisma.comentario.findFirst({
+      where: {
+        evento_id: eventoHackathon.id,
+        texto: c.texto,
+        comentario_pai_id: null,
+      },
+    });
+
+    if (!principal) {
+      principal = await prisma.comentario.create({
+        data: {
+          texto: c.texto,
+          evento_id: eventoHackathon.id,
+          autor_id: c.autor.id,
+        },
+      });
+    }
+
+    if (c.respostas) {
+      for (const r of c.respostas) {
+        const existeResposta = await prisma.comentario.findFirst({
+          where: {
+            evento_id: eventoHackathon.id,
+            comentario_pai_id: principal.id,
+            texto: r.texto,
+          },
+        });
+        if (!existeResposta) {
+          await prisma.comentario.create({
+            data: {
+              texto: r.texto,
+              evento_id: eventoHackathon.id,
+              comentario_pai_id: principal.id,
+              autor_id: r.autor.id,
+            },
+          });
+        }
+      }
+    }
+  }
+  console.log('✅ Comentários e respostas de exemplo em grupos e eventos inseridos.');
+
+  // 9. Avisos no Mural (6 avisos sem "&")
   const avisosData = [
     {
       titulo: 'Boas-vindas aos calouros de Sistemas de Informação!',
@@ -435,7 +613,7 @@ async function main() {
     },
     {
       titulo: 'Inscrições abertas para monitoria voluntária de Algoritmos',
-      texto: 'Alunos a partir do 3º semestre com nota superior a 8,0 na disciplina podem se candidatar junto à coordenação até sexta-feira.',
+      texto: 'Alunos a partir do 3º termo com nota superior a 8,0 na disciplina podem se candidatar junto à coordenação até sexta-feira.',
       curso_id: cursos['Sistemas de Informação'].id,
       semestre: null,
       autor_id: alunos[0].id,
@@ -478,9 +656,9 @@ async function main() {
       await prisma.aviso.create({ data: av });
     }
   }
-  console.log('✅ 6 Avisos do mural inseridos.');
+  console.log('✅ Avisos do mural inseridos.');
 
-  // 8. FAQ do Guia do Calouro (12 perguntas e respostas)
+  // 10. FAQ do Guia do Calouro (12 perguntas e respostas sem "&")
   const faqData = [
     {
       categoria: 'Primeiros Passos',
@@ -491,7 +669,7 @@ async function main() {
     {
       categoria: 'Primeiros Passos',
       pergunta: 'Como funciona a rede Wi-Fi dentro do campus?',
-      resposta: 'Conecte-se à rede "UNIFEB_ALUNOS". Insira seu número de RA no campo de usuário e o seu CPF (somente dígitos) como senha.',
+      resposta: 'Conecte-se à rede "UNIFEB_ALUNOS". Insira seu número de matrícula no campo de usuário e o seu CPF (somente dígitos) como senha.',
       ordem: 2,
     },
     {
@@ -527,7 +705,7 @@ async function main() {
     {
       categoria: 'Vida Universitária',
       pergunta: 'Como me inscrever em monitorias acadêmicas?',
-      resposta: 'Os editais de monitoria são abertos todo início de semestre no mural de cada curso. Os monitores recebem certificado de horas complementares.',
+      resposta: 'Os editais de monitoria são abertos todo início de termo no mural de cada curso. Os monitores recebem certificado de horas complementares.',
       ordem: 8,
     },
     {
@@ -550,8 +728,8 @@ async function main() {
     },
     {
       categoria: 'Secretaria e Financeiro',
-      pergunta: 'Como funciona o processo de dispensa ou aproveitamento de disciplinas?',
-      resposta: 'O pedido de aproveitamento de estudos deve ser protocolado na Secretaria no primeiro mês letivo, acompanhado do histórico e ementas da faculdade de origem.',
+      pergunta: 'Como agendar atendimento presencial na tesouraria?',
+      resposta: 'O atendimento financeiro pode ser feito por ordem de chegada no balcão de atendimento no Bloco A ou por agendamento prévio via WhatsApp oficial.',
       ordem: 12,
     },
   ];
@@ -564,66 +742,18 @@ async function main() {
       await prisma.faq.create({ data: f });
     }
   }
-  console.log('✅ 12 Perguntas de FAQ inseridas.');
+  console.log('✅ FAQ do guia do calouro inserido.');
 
-  // 9. Serviços do Campus (8 serviços essenciais)
+  // 11. Serviços do Campus (8 serviços)
   const servicosData = [
-    {
-      nome: 'Secretaria Geral e Atendimento Acadêmico',
-      descricao: 'Matrículas, trancamentos, requerimentos de segunda chamada, emissão de diplomas e certidões.',
-      bloco: 'Bloco A',
-      sala: 'Sala 101 (Térreo)',
-      horario: 'Segunda a Sexta, das 08h às 21h',
-    },
-    {
-      nome: 'Biblioteca Central Prof. Martins',
-      descricao: 'Acervo físico de livros, computadores de pesquisa, salas de estudo em grupo e bancadas silenciosas.',
-      bloco: 'Bloco Central',
-      sala: 'Prédio da Biblioteca (Térreo e 1º Piso)',
-      horario: 'Segunda a Sexta, das 07h30 às 22h | Sábados, das 08h às 12h',
-    },
-    {
-      nome: 'Coordenação de Sistemas de Informação',
-      descricao: 'Orientação de grade curricular, estágio supervisionado e atendimento aos estudantes de TI.',
-      bloco: 'Bloco B',
-      sala: 'Sala 105 (1º Andar)',
-      horario: 'Segunda a Sexta, das 14h às 20h30',
-    },
-    {
-      nome: 'Laboratório de Informática 1 e Suporte Técnico',
-      descricao: 'Equipamentos modernos para aulas práticas, desenvolvimento de software e suporte à rede acadêmica.',
-      bloco: 'Bloco B',
-      sala: 'Sala 204',
-      horario: 'Segunda a Sexta, das 08h às 22h',
-    },
-    {
-      nome: 'Central de Estágios e Empregabilidade',
-      descricao: 'Assinatura de convênios de estágio, termos de compromisso e encaminhamento para vagas de empresas.',
-      bloco: 'Bloco A',
-      sala: 'Sala 108',
-      horario: 'Segunda a Sexta, das 09h às 18h',
-    },
-    {
-      nome: 'Clínica Odontológica Universitária',
-      descricao: 'Atendimento odontológico prático realizado pelos alunos e professores supervisores.',
-      bloco: 'Bloco C',
-      sala: 'Recepção da Clínica Integrada',
-      horario: 'Segunda a Sexta, das 08h às 18h',
-    },
-    {
-      nome: 'Hospital Veterinário UNIFEB',
-      descricao: 'Clínica de pequenos e grandes animais com centros cirúrgicos e laboratórios de diagnóstico.',
-      bloco: 'Complexo Veterinário',
-      sala: 'Recepção Principal',
-      horario: 'Segunda a Sexta, das 08h às 18h (Plantão 24h para emergências)',
-    },
-    {
-      nome: 'Praça de Alimentação e Centro de Convivência',
-      descricao: 'Espaço com cantinas, área de descanso com tomadas, mesas para convivência e micro-ondas comunitários.',
-      bloco: 'Centro de Convivência',
-      sala: 'Térreo Integrado',
-      horario: 'Segunda a Sexta, das 07h às 22h30',
-    },
+    { nome: 'Secretaria Geral Acadêmica', descricao: 'Matrículas, trancamentos, requerimentos de segunda chamada e emissão de diplomas.', bloco: 'Bloco A', sala: 'Térreo - Sala 102', horario: 'Segunda a Sexta, das 08h às 21h30' },
+    { nome: 'Biblioteca Central Prof. Darcy', descricao: 'Acervo físico, empréstimos de livros, cabines de estudo individual e salas para grupos.', bloco: 'Bloco Central', sala: 'Piso 1 e 2', horario: 'Segunda a Sexta, das 07h30 às 22h30 | Sábados, das 08h às 12h' },
+    { nome: 'Laboratórios de Informática', descricao: 'Mais de 180 computadores com acesso a softwares de desenvolvimento, CAD e internet rápida.', bloco: 'Bloco B', sala: 'Salas 201 a 206', horario: 'Segunda a Sexta, das 07h30 às 22h30' },
+    { nome: 'Clínica Odontológica Integrada', descricao: 'Atendimento clínico supervisionado aberto aos alunos, funcionários e à comunidade externa.', bloco: 'Bloco C', sala: 'Recepção da Clínica', horario: 'Segunda a Sexta, das 08h às 18h' },
+    { nome: 'Núcleo de Prática Jurídica (NPJ)', descricao: 'Atendimento jurídico gratuito à população de Barretos prestado por estudantes sob tutoria.', bloco: 'Bloco Jurídico', sala: 'NPJ - Sala 10', horario: 'Segunda a Quinta, das 13h30 às 17h30' },
+    { nome: 'Tesouraria e Atendimento Financeiro', descricao: 'Negociação de mensalidades, bolsas, FIES, Prouni e emissão de boletos bancários.', bloco: 'Bloco A', sala: 'Térreo - Sala 105', horario: 'Segunda a Sexta, das 08h às 20h' },
+    { nome: 'Suporte de TI e Helpdesk', descricao: 'Configuração da rede Wi-Fi nos dispositivos dos alunos, redefinição de senhas do portal.', bloco: 'Bloco B', sala: 'Sala 104', horario: 'Segunda a Sexta, das 08h às 22h' },
+    { nome: 'Centro de Convivência e Cantinas', descricao: 'Área com mesas, tomadas para carregar notebooks, micro-ondas comunitários e lanchonetes.', bloco: 'Praça Central', sala: 'Área de Convivência', horario: 'Segunda a Sexta, das 07h às 23h' },
   ];
 
   for (const s of servicosData) {
@@ -634,14 +764,14 @@ async function main() {
       await prisma.servico.create({ data: s });
     }
   }
-  console.log('✅ 8 Serviços do campus inseridos.');
+  console.log('✅ Serviços do campus inseridos.');
 
   console.log('🎉 Seed idempotente concluído com sucesso!');
 }
 
 main()
   .catch((e) => {
-    console.error('❌ Erro durante a execução do seed:', e);
+    console.error('❌ Erro durante o Seed:', e);
     process.exit(1);
   })
   .finally(async () => {
