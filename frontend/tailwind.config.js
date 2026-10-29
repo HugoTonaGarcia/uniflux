@@ -27,6 +27,7 @@ export default {
           dark: {
             bg: '#0F1730',
             card: '#1A2547',
+            surface: '#1A2547',
             border: '#283763',
             text: '#F3F6FA',
             'text-muted': '#A4B3C6',

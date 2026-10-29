@@ -31,8 +31,8 @@ export const authMiddleware = async (req, res, next) => {
       return res.status(401).json({ mensagem: 'Usuário não encontrado.' });
     }
 
-    // Remover senha_hash e foto binária da requisição
-    const { senha_hash, foto, ...usuarioSeguro } = usuario;
+    // Remover senha_hash da requisição
+    const { senha_hash, ...usuarioSeguro } = usuario;
     req.user = usuarioSeguro;
     next();
   } catch (error) {
@@ -44,6 +44,13 @@ export const authMiddleware = async (req, res, next) => {
 export const requireAdmin = (req, res, next) => {
   if (!req.user || req.user.papel !== 'admin') {
     return res.status(403).json({ mensagem: 'Acesso restrito a administradores.' });
+  }
+  next();
+};
+
+export const requireProfessorOrAdmin = (req, res, next) => {
+  if (!req.user || (req.user.papel !== 'admin' && req.user.papel !== 'professor')) {
+    return res.status(403).json({ mensagem: 'Acesso restrito a professores e administradores.' });
   }
   next();
 };
@@ -77,7 +84,7 @@ export const optionalAuth = async (req, res, next) => {
     });
 
     if (usuario) {
-      const { senha_hash, foto, ...usuarioSeguro } = usuario;
+      const { senha_hash, ...usuarioSeguro } = usuario;
       req.user = usuarioSeguro;
     } else {
       req.user = null;

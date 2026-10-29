@@ -4,22 +4,22 @@ import { Home, Users, Calendar, Bell, BookOpen, ShieldCheck } from 'lucide-react
 import { useAuth } from '../../contexts/AuthContext.jsx';
 
 export default function Sidebar() {
-  const { isAdmin } = useAuth();
+  const { isStaff } = useAuth();
 
   const links = [
     { to: '/', label: 'Início', icon: Home, end: true },
     { to: '/grupos', label: 'Grupos de estudo', icon: Users },
     { to: '/eventos', label: 'Eventos e palestras', icon: Calendar },
     { to: '/mural', label: 'Mural de avisos', icon: Bell },
-    { to: '/guia', label: 'Guia do calouro', icon: BookOpen },
+    { to: '/guia', label: 'Guia do aluno', icon: BookOpen },
   ];
 
-  if (isAdmin) {
+  if (isStaff) {
     links.push({ to: '/admin', label: 'Painel administrativo', icon: ShieldCheck });
   }
 
   return (
-    <aside className="hidden md:flex flex-col w-56 shrink-0 border-r border-unifeb-border dark:border-unifeb-dark-border bg-white dark:bg-unifeb-dark-card min-h-[calc(100vh-3.5rem)] py-4 px-2">
+    <aside className="hidden md:flex flex-col w-56 shrink-0 border-r border-unifeb-border dark:border-unifeb-dark-border bg-white dark:bg-unifeb-dark-card sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto py-4 px-2">
       <nav className="space-y-1" aria-label="Navegação principal desktop">
         {links.map((link) => {
           const Icon = link.icon;
@@ -46,7 +46,7 @@ export default function Sidebar() {
       {/* Rodapé informativo discreto */}
       <div className="mt-auto px-3 pt-4 border-t border-unifeb-border dark:border-unifeb-dark-border text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
         <p className="font-semibold text-unifeb-text dark:text-white">UNIFEB Barretos</p>
-        <p>Hackathon Universitário 2026</p>
+        <p>Versão de demonstração · dados fictícios</p>
       </div>
     </aside>
   );

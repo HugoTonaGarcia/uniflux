@@ -29,6 +29,7 @@ export default function EventosList() {
   const [busca, setBusca] = useState('');
   const [cursoFiltro, setCursoFiltro] = useState('');
   const [apenasMeus, setApenasMeus] = useState(false);
+  const [ordem, setOrdem] = useState('data'); // 'data' | 'recentes' | 'confirmados'
 
   // Ação de alternar presença nos cartões
   const [acaoCarregando, setAcaoCarregando] = useState({});
@@ -54,6 +55,7 @@ export default function EventosList() {
       if (busca.trim()) params.append('busca', busca.trim());
       if (cursoFiltro) params.append('curso_id', cursoFiltro);
       if (apenasMeus) params.append('apenas_meus', 'true');
+      if (ordem) params.append('ordem', ordem);
 
       const query = params.toString() ? `?${params.toString()}` : '';
       const dados = await apiFetch(`/api/eventos${query}`);
@@ -63,7 +65,7 @@ export default function EventosList() {
     } finally {
       setCarregando(false);
     }
-  }, [busca, cursoFiltro, apenasMeus]);
+  }, [busca, cursoFiltro, apenasMeus, ordem]);
 
   useEffect(() => {
     buscarEventos();
@@ -106,9 +108,11 @@ export default function EventosList() {
     setBusca('');
     setCursoFiltro('');
     setApenasMeus(false);
+    setOrdem('data');
   };
 
-  const temFiltroAtivo = busca.trim() !== '' || cursoFiltro !== '' || apenasMeus;
+  const temFiltroAtivo =
+    busca.trim() !== '' || cursoFiltro !== '' || apenasMeus || ordem !== 'data';
 
   return (
     <div className="space-y-6 text-left">
@@ -138,7 +142,7 @@ export default function EventosList() {
       <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-4 space-y-3">
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
           {/* Busca textual */}
-          <div className="sm:col-span-6 relative">
+          <div className="sm:col-span-4 relative">
             <label htmlFor="busca-evento" className="sr-only">
               Pesquisar por título, descrição ou local
             </label>
@@ -183,8 +187,26 @@ export default function EventosList() {
             </select>
           </div>
 
+          {/* Seletor Ordenar por */}
+          <div className="sm:col-span-3">
+            <label htmlFor="ordem-eventos" className="sr-only">
+              Ordenar eventos
+            </label>
+            <select
+              id="ordem-eventos"
+              value={ordem}
+              onChange={(e) => setOrdem(e.target.value)}
+              aria-label="Critério de ordenação de eventos"
+              className="w-full px-3 py-2 text-sm bg-unifeb-surface dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded text-unifeb-text dark:text-white focus:ring-2 focus:ring-unifeb-cyan focus:outline-none min-h-[44px]"
+            >
+              <option value="data">Data (próximos primeiro)</option>
+              <option value="recentes">Recém-criados</option>
+              <option value="confirmados">Mais confirmados</option>
+            </select>
+          </div>
+
           {/* Toggle Só os meus */}
-          <div className="sm:col-span-3 flex items-center">
+          <div className="sm:col-span-2 flex items-center">
             <label className="flex items-center space-x-2 text-sm font-semibold text-unifeb-text dark:text-white cursor-pointer select-none min-h-[44px]">
               <input
                 type="checkbox"
@@ -192,7 +214,7 @@ export default function EventosList() {
                 onChange={(e) => setApenasMeus(e.target.checked)}
                 className="w-4 h-4 text-unifeb-navy rounded border-unifeb-border focus:ring-unifeb-cyan"
               />
-              <span>Só os meus eventos</span>
+              <span>Só os meus</span>
             </label>
           </div>
         </div>
@@ -271,6 +293,7 @@ export default function EventosList() {
                 className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-5 flex flex-col justify-between hover:border-unifeb-cyan cursor-pointer transition-colors"
                 role="button"
                 tabIndex={0}
+                aria-label={`Ver detalhes do evento: ${ev.titulo}`}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter') navigate(`/eventos/${ev.id}`);
                 }}
@@ -331,15 +354,19 @@ export default function EventosList() {
                         onClick={(e) => alternarPresenca(e, ev.id)}
                         className={`px-3.5 py-1.5 rounded font-semibold text-sm min-h-[44px] flex items-center space-x-1.5 transition-colors ${
                           ev.is_confirmado
-                            ? 'bg-unifeb-surface dark:bg-unifeb-dark-bg text-unifeb-text-muted hover:text-unifeb-error hover:border-red-300 border border-unifeb-border dark:border-unifeb-dark-border'
+                            ? 'bg-unifeb-surface dark:bg-unifeb-dark-bg text-unifeb-success border border-green-300 dark:border-green-800 hover:bg-red-50 hover:text-unifeb-error hover:border-red-300'
                             : 'bg-unifeb-navy hover:bg-unifeb-navy-hover text-white'
                         }`}
-                        title={ev.is_confirmado ? 'Cancelar presença' : 'Confirmar presença'}
+                        aria-label={ev.is_confirmado ? `Presença confirmada no evento ${ev.titulo}. Clique para alterar.` : `Confirmar presença no evento ${ev.titulo}`}
+                        title={ev.is_confirmado ? 'Clique para cancelar presença' : 'Confirmar presença'}
                       >
                         {estaCarregandoAcao ? (
                           <Loader2 className="w-4 h-4 animate-spin text-unifeb-cyan" />
                         ) : ev.is_confirmado ? (
-                          <span>Cancelar presença</span>
+                          <span className="inline-flex items-center">
+                            <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
+                            Presença confirmada
+                          </span>
                         ) : (
                           <span>Confirmar presença</span>
                         )}

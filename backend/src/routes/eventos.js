@@ -48,7 +48,7 @@ const eventoSchema = z.object({
 // GET /api/eventos - Listar eventos (próximos primeiro, filtros por curso, grupo ou "só os meus")
 router.get('/', async (req, res) => {
   try {
-    const { busca, curso_id, grupo_id, apenas_meus, historico } = req.query;
+    const { busca, curso_id, grupo_id, apenas_meus, historico, ordem } = req.query;
 
     const where = {};
 
@@ -93,6 +93,17 @@ router.get('/', async (req, res) => {
       ];
     }
 
+    // Critérios de ordenação: data (próximos primeiro, padrão), recentes, confirmados
+    let orderBy;
+    if (ordem === 'recentes') {
+      orderBy = [{ criado_em: 'desc' }, { id: 'desc' }];
+    } else if (ordem === 'confirmados') {
+      orderBy = [{ presencas: { _count: 'desc' } }, { data_hora: 'asc' }];
+    } else {
+      // Padrão: 'data'
+      orderBy = [{ data_hora: 'asc' }, { id: 'asc' }];
+    }
+
     const eventos = await prisma.evento.findMany({
       where,
       include: {
@@ -103,7 +114,7 @@ router.get('/', async (req, res) => {
           select: { id: true, nome: true },
         },
         criador: {
-          select: { id: true, nome: true },
+          select: { id: true, nome: true, avatar: true },
         },
         presencas: {
           where: { usuario_id: req.user.id },
@@ -112,13 +123,11 @@ router.get('/', async (req, res) => {
         _count: {
           select: {
             presencas: true,
-            comentarios: true,
+            comentarios: req.user.papel === 'admin' ? true : { where: { oculto: false } },
           },
         },
       },
-      orderBy: {
-        data_hora: 'asc', // Próximos primeiro
-      },
+      orderBy,
     });
 
     const formatados = eventos.map((ev) => {
@@ -136,6 +145,14 @@ router.get('/', async (req, res) => {
         pode_apagar,
       };
     });
+
+    if (ordem === 'confirmados') {
+      formatados.sort(
+        (a, b) =>
+          b.total_confirmados - a.total_confirmados ||
+          new Date(a.data_hora) - new Date(b.data_hora)
+      );
+    }
 
     res.json(formatados);
   } catch (error) {
@@ -162,7 +179,7 @@ router.get('/:id', async (req, res) => {
           select: { id: true, nome: true, disciplina: true },
         },
         criador: {
-          select: { id: true, nome: true, papel: true },
+          select: { id: true, nome: true, papel: true, avatar: true },
         },
         presencas: {
           include: {
@@ -171,6 +188,8 @@ router.get('/:id', async (req, res) => {
                 id: true,
                 nome: true,
                 semestre: true,
+                avatar: true,
+                papel: true,
                 curso: { select: { id: true, nome: true } },
               },
             },
@@ -179,7 +198,7 @@ router.get('/:id', async (req, res) => {
         _count: {
           select: {
             presencas: true,
-            comentarios: true,
+            comentarios: req.user.papel === 'admin' ? true : { where: { oculto: false } },
           },
         },
       },
@@ -283,7 +302,7 @@ router.post('/', async (req, res) => {
         include: {
           curso: { select: { id: true, nome: true } },
           grupo: { select: { id: true, nome: true } },
-          criador: { select: { id: true, nome: true } },
+          criador: { select: { id: true, nome: true, avatar: true } },
         },
       });
 

@@ -4,769 +4,1175 @@ import bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
 
+// Categorias do FAQ padronizadas em constantes com caixa de frase única
+export const CATEGORIAS_FAQ = {
+  PRIMEIROS_PASSOS: 'Primeiros passos',
+  BIBLIOTECA: 'Biblioteca',
+  SECRETARIA_FINANCEIRO: 'Secretaria e financeiro',
+  VIDA_UNIVERSITARIA: 'Vida universitária',
+  SISTEMAS_DE_INFORMACAO: 'Sistemas de informação',
+};
+
 async function main() {
-  console.log('🌱 Iniciando Seed idempotente do Uniflux (Etapa 3)...');
+  console.log('🌱 Iniciando Seed verdadeiramente idempotente do Uniflux...');
 
-  // Validação da senha do administrador
   const adminPassword = process.env.SEED_ADMIN_PASSWORD || 'admin123';
-
-  // 1. Cursos
-  const cursosNomes = [
-    'Sistemas de Informação',
-    'Engenharia Civil',
-    'Direito',
-    'Odontologia',
-    'Administração',
-    'Medicina Veterinária',
-  ];
-
-  const cursos = {};
-  for (const nome of cursosNomes) {
-    const curso = await prisma.curso.upsert({
-      where: { nome },
-      update: {},
-      create: { nome },
-    });
-    cursos[nome] = curso;
+  const professorPassword = process.env.SEED_PROFESSOR_PASSWORD;
+  if (!professorPassword || !professorPassword.trim()) {
+    throw new Error(
+      'A variável de ambiente SEED_PROFESSOR_PASSWORD é obrigatória para executar o seed (defina no arquivo .env).'
+    );
   }
-  console.log('✅ Cursos criados/verificados.');
+  const resetFaqServicos = process.env.SEED_RESET === 'true';
 
-  // Hashes de senha
-  const hashAdmin = await bcrypt.hash(adminPassword, 10);
-  const hashCalouro = await bcrypt.hash('calouro123', 10);
-  const hashPadrao = await bcrypt.hash('senha123', 10);
-
-  // 2. Administrador
-  const admin = await prisma.usuario.upsert({
-    where: { email: 'admin@uniflux.demo' },
-    update: { papel: 'admin' },
-    create: {
-      nome: 'Administrador UNIFEB',
-      email: 'admin@uniflux.demo',
-      senha_hash: hashAdmin,
-      curso_id: cursos['Sistemas de Informação'].id,
-      semestre: 8,
-      papel: 'admin',
-    },
-  });
-
-  // 3. Calouro de Demonstração (SEM grupos, SEM eventos e SEM presenças)
-  const calouro = await prisma.usuario.upsert({
-    where: { email: 'calouro@uniflux.demo' },
-    update: {
-      nome: 'Lucas Souza',
-      semestre: 1,
-      curso_id: cursos['Sistemas de Informação'].id,
-    },
-    create: {
-      nome: 'Lucas Souza',
-      email: 'calouro@uniflux.demo',
-      senha_hash: hashCalouro,
-      curso_id: cursos['Sistemas de Informação'].id,
-      semestre: 1,
-      papel: 'aluno',
-    },
-  });
-
-  // 4. 20 Alunos de Demonstração fictícios (@uniflux.demo) no formato "Nome Sobrenome"
-  const alunosData = [
-    { nome: 'Mariana Duarte', email: 'mariana.duarte@uniflux.demo', curso: 'Sistemas de Informação', semestre: 5 },
-    { nome: 'Felipe Rocha', email: 'felipe.rocha@uniflux.demo', curso: 'Sistemas de Informação', semestre: 3 },
-    { nome: 'Beatriz Vasconcelos', email: 'beatriz.vasconcelos@uniflux.demo', curso: 'Direito', semestre: 4 },
-    { nome: 'Gabriel Pires', email: 'gabriel.pires@uniflux.demo', curso: 'Engenharia Civil', semestre: 6 },
-    { nome: 'Camila Fernandes', email: 'camila.fernandes@uniflux.demo', curso: 'Odontologia', semestre: 2 },
-    { nome: 'Rafael Nogueira', email: 'rafael.nogueira@uniflux.demo', curso: 'Administração', semestre: 8 },
-    { nome: 'Ana Silva', email: 'ana.silva@uniflux.demo', curso: 'Sistemas de Informação', semestre: 1 },
-    { nome: 'Bruno Costa', email: 'bruno.costa@uniflux.demo', curso: 'Sistemas de Informação', semestre: 1 },
-    { nome: 'Carla Dias', email: 'carla.dias@uniflux.demo', curso: 'Sistemas de Informação', semestre: 3 },
-    { nome: 'Diego Ramos', email: 'diego.ramos@uniflux.demo', curso: 'Sistemas de Informação', semestre: 5 },
-    { nome: 'Eduarda Lima', email: 'eduarda.lima@uniflux.demo', curso: 'Sistemas de Informação', semestre: 7 },
-    { nome: 'Fabio Alves', email: 'fabio.alves@uniflux.demo', curso: 'Engenharia Civil', semestre: 2 },
-    { nome: 'Gisele Ribeiro', email: 'gisele.ribeiro@uniflux.demo', curso: 'Engenharia Civil', semestre: 4 },
-    { nome: 'Heitor Pinto', email: 'heitor.pinto@uniflux.demo', curso: 'Direito', semestre: 2 },
-    { nome: 'Isabela Castro', email: 'isabela.castro@uniflux.demo', curso: 'Direito', semestre: 6 },
-    { nome: 'Joao Mendes', email: 'joao.mendes@uniflux.demo', curso: 'Odontologia', semestre: 4 },
-    { nome: 'Larissa Moreira', email: 'larissa.moreira@uniflux.demo', curso: 'Odontologia', semestre: 6 },
-    { nome: 'Matheus Barbosa', email: 'matheus.barbosa@uniflux.demo', curso: 'Administração', semestre: 2 },
-    { nome: 'Natalia Faria', email: 'natalia.faria@uniflux.demo', curso: 'Administração', semestre: 4 },
-    { nome: 'Otavio Neves', email: 'otavio.neves@uniflux.demo', curso: 'Medicina Veterinária', semestre: 3 },
-  ];
-
-  const alunos = [];
-  for (const a of alunosData) {
-    const aluno = await prisma.usuario.upsert({
-      where: { email: a.email },
-      update: {
-        nome: a.nome,
-        curso_id: cursos[a.curso].id,
-        semestre: a.semestre,
-      },
-      create: {
-        nome: a.nome,
-        email: a.email,
-        senha_hash: hashPadrao,
-        curso_id: cursos[a.curso].id,
-        semestre: a.semestre,
-        papel: 'aluno',
-      },
-    });
-    alunos.push(aluno);
-  }
-  console.log('✅ 20 Alunos de demonstração criados/atualizados.');
-
-  // 5. Grupos de estudo com nomes com cara de aluno, curtos e sem "&"
-  // Vários grupos de Sistemas de Informação para 1º semestre ou sem semestre, com 3 a 9 membros cada
-  const gruposDef = [
-    {
-      nome: 'Algoritmos I – estudo semanal',
-      descricao: 'Grupo de apoio para calouros resolverem listas de exercícios e tirarem dúvidas de lógica em C e Python.',
-      disciplina: 'Algoritmos I',
-      curso: 'Sistemas de Informação',
-      semestre: 1,
-      criador: alunos[1], // Felipe Rocha
-      membros: [alunos[1], alunos[6], alunos[7], alunos[0], alunos[8]], // 5 membros
-    },
-    {
-      nome: 'Programação web – projetos',
-      descricao: 'Encontros semanais para praticar HTML semântico, CSS moderno e fundamentos de JavaScript.',
-      disciplina: 'Programação Web I',
-      curso: 'Sistemas de Informação',
-      semestre: 1,
-      criador: alunos[0], // Mariana Duarte
-      membros: [alunos[0], alunos[6], alunos[7], alunos[1], alunos[8], alunos[9]], // 6 membros
-    },
-    {
-      nome: 'Matemática discreta – listas e provas',
-      descricao: 'Grupo focado na preparação para provas de álgebra booleana e teoria dos conjuntos.',
-      disciplina: 'Matemática Discreta',
-      curso: 'Sistemas de Informação',
-      semestre: 1,
-      criador: alunos[6], // Ana Silva
-      membros: [alunos[6], alunos[7], alunos[1], alunos[0]], // 4 membros
-    },
-    {
-      nome: 'Introdução à computação – dúvidas',
-      descricao: 'Espaço aberto para trocar materiais, slides de aula e esclarecer dúvidas com veteranos.',
-      disciplina: 'Introdução à Computação',
-      curso: 'Sistemas de Informação',
-      semestre: 1,
-      criador: alunos[7], // Bruno Costa
-      membros: [alunos[7], alunos[6], alunos[0]], // 3 membros
-    },
-    {
-      nome: 'Comunidade dev – projetos e carreira',
-      descricao: 'Encontros para desenvolver projetos de software livre, tirar dúvidas de carreira e estágio.',
-      disciplina: 'Atividades Práticas',
-      curso: 'Sistemas de Informação',
-      semestre: null, // Sem semestre definido
-      criador: alunos[0], // Mariana Duarte
-      membros: [alunos[0], alunos[1], alunos[6], alunos[7], alunos[8], alunos[9], alunos[10]], // 7 membros
-    },
-    {
-      nome: 'Maratona de programação – treinos',
-      descricao: 'Treinos semanais de programação competitiva em juízes online como Beecrowd e LeetCode.',
-      disciplina: 'Algoritmos Avançados',
-      curso: 'Sistemas de Informação',
-      semestre: null,
-      criador: alunos[1],
-      membros: [alunos[1], alunos[0], alunos[9], alunos[10]], // 4 membros
-    },
-    {
-      nome: 'Banco de dados – 3º sem',
-      descricao: 'Estudos focados em PostgreSQL, modelagem relacional normalizada e otimização de consultas SQL.',
-      disciplina: 'Bancos de Dados',
-      curso: 'Sistemas de Informação',
-      semestre: 3,
-      criador: alunos[1],
-      membros: [alunos[1], alunos[8], alunos[0]], // 3 membros
-    },
-    {
-      nome: 'Engenharia de software – 5º sem',
-      descricao: 'Discussões sobre boas práticas de design de software, padrões de projeto e arquitetura limpa.',
-      disciplina: 'Engenharia de Software',
-      curso: 'Sistemas de Informação',
-      semestre: 5,
-      criador: alunos[0],
-      membros: [alunos[0], alunos[9], alunos[10]], // 3 membros
-    },
-    {
-      nome: 'Cálculo I – estudo semanal',
-      descricao: 'Grupo colaborativo de resolução de exercícios de limites, derivadas e taxas relacionadas.',
-      disciplina: 'Cálculo I',
-      curso: 'Engenharia Civil',
-      semestre: 1,
-      criador: alunos[3], // Gabriel Pires
-      membros: [alunos[3], alunos[11], alunos[12]], // 3 membros
-    },
-    {
-      nome: 'Resistência dos materiais – 6º sem',
-      descricao: 'Aprofundamento prático em cálculo de vigas, treliças e deformações mecânicas.',
-      disciplina: 'Resistência dos Materiais',
-      curso: 'Engenharia Civil',
-      semestre: 6,
-      criador: alunos[3],
-      membros: [alunos[3], alunos[11], alunos[12]], // 3 membros
-    },
-    {
-      nome: 'Direito constitucional – 4º sem',
-      descricao: 'Leituras comentadas do STF e debates sobre direitos fundamentais e controle de constitucionalidade.',
-      disciplina: 'Direito Constitucional I',
-      curso: 'Direito',
-      semestre: 4,
-      criador: alunos[2], // Beatriz Vasconcelos
-      membros: [alunos[2], alunos[13], alunos[14]], // 3 membros
-    },
-    {
-      nome: 'Simulados OAB – estudos práticos',
-      descricao: 'Resolução quinzenal de peças práticas e simulados da 1ª e 2ª fase do Exame de Ordem.',
-      disciplina: 'Prática Jurídica',
-      curso: 'Direito',
-      semestre: null,
-      criador: alunos[2],
-      membros: [alunos[2], alunos[13], alunos[14]], // 3 membros
-    },
-    {
-      nome: 'Anatomia dental – 2º sem',
-      descricao: 'Treino de desenho anatômico e escultura em cera nas bancadas da clínica.',
-      disciplina: 'Anatomia Dental',
-      curso: 'Odontologia',
-      semestre: 2,
-      criador: alunos[4], // Camila Fernandes
-      membros: [alunos[4], alunos[15], alunos[16]], // 3 membros
-    },
-    {
-      nome: 'Gestão financeira – 8º sem',
-      descricao: 'Simulação de valuation de empresas, fluxo de caixa e gestão orçamentária.',
-      disciplina: 'Administração Financeira',
-      curso: 'Administração',
-      semestre: 8,
-      criador: alunos[5], // Rafael Nogueira
-      membros: [alunos[5], alunos[17], alunos[18]], // 3 membros
-    },
-  ];
-
-  const gruposCriados = [];
-  for (const g of gruposDef) {
-    let grupo = await prisma.grupo.findFirst({
-      where: { nome: g.nome, curso_id: cursos[g.curso].id },
-    });
-
-    if (!grupo) {
-      grupo = await prisma.grupo.create({
-        data: {
-          nome: g.nome,
-          descricao: g.descricao,
-          disciplina: g.disciplina,
-          curso_id: cursos[g.curso].id,
-          semestre: g.semestre,
-          criador_id: g.criador.id,
-        },
+  await prisma.$transaction(
+    async (tx) => {
+      // =========================================================================
+      // 1. LIMPEZA SEGURA E IDEMPOTENTE DE DADOS DE DEMONSTRAÇÃO (@uniflux.demo)
+      // =========================================================================
+      const usuariosDemo = await tx.usuario.findMany({
+        where: { email: { endsWith: '@uniflux.demo' } },
+        select: { id: true, email: true },
       });
-    }
+      const idsDemo = usuariosDemo.map((u) => u.id);
 
-    // Criador e membros adicionados ao grupo_membros (idempotente)
-    const todosMembros = Array.from(new Set([g.criador, ...g.membros]));
-    for (const m of todosMembros) {
-      // Garante que o calouro NUNCA seja membro
-      if (m.id === calouro.id) continue;
+      if (idsDemo.length > 0) {
+        console.log(`🧹 Removendo dados prévios de ${idsDemo.length} usuários de demonstração...`);
 
-      await prisma.grupoMembro.upsert({
-        where: {
-          grupo_id_usuario_id: {
-            grupo_id: grupo.id,
-            usuario_id: m.id,
+        // A1. Votos "Útil" em comentários e em dúvidas de usuários demo
+        await tx.votoUtil.deleteMany({
+          where: { usuario_id: { in: idsDemo } },
+        });
+        await tx.votoUtilDuvida.deleteMany({
+          where: { usuario_id: { in: idsDemo } },
+        });
+
+        // A2. Dúvidas criadas por usuários demo e limpeza de melhor_resposta_id
+        const duvidasDemo = await tx.duvida.findMany({
+          where: { autor_id: { in: idsDemo } },
+          select: { id: true },
+        });
+        const idsDuvidasDemo = duvidasDemo.map((d) => d.id);
+
+        const comentariosDemo = await tx.comentario.findMany({
+          where: {
+            OR: [
+              { autor_id: { in: idsDemo } },
+              ...(idsDuvidasDemo.length > 0 ? [{ duvida_id: { in: idsDuvidasDemo } }] : []),
+            ],
           },
-        },
-        update: {},
-        create: {
-          grupo_id: grupo.id,
-          usuario_id: m.id,
+          select: { id: true },
+        });
+        const idsComentariosDemo = comentariosDemo.map((c) => c.id);
+
+        if (idsComentariosDemo.length > 0) {
+          await tx.duvida.updateMany({
+            where: { melhor_resposta_id: { in: idsComentariosDemo } },
+            data: { melhor_resposta_id: null },
+          });
+          await tx.votoUtil.deleteMany({
+            where: { comentario_id: { in: idsComentariosDemo } },
+          });
+        }
+
+        if (idsDuvidasDemo.length > 0) {
+          await tx.duvida.updateMany({
+            where: { id: { in: idsDuvidasDemo } },
+            data: { melhor_resposta_id: null },
+          });
+          await tx.votoUtilDuvida.deleteMany({
+            where: { duvida_id: { in: idsDuvidasDemo } },
+          });
+          await tx.comentario.deleteMany({
+            where: { duvida_id: { in: idsDuvidasDemo } },
+          });
+          await tx.duvida.deleteMany({
+            where: { id: { in: idsDuvidasDemo } },
+          });
+        }
+
+        // B. Comentários criados por usuários demo
+        await tx.comentario.deleteMany({
+          where: { autor_id: { in: idsDemo } },
+        });
+
+        // B. Presenças em eventos de usuários demo
+        await tx.eventoPresenca.deleteMany({
+          where: { usuario_id: { in: idsDemo } },
+        });
+
+        // C. Participação em grupos (membros) de usuários demo
+        await tx.grupoMembro.deleteMany({
+          where: { usuario_id: { in: idsDemo } },
+        });
+
+        // D. Recursos compartilhados por usuários demo
+        await tx.recurso.deleteMany({
+          where: { autor_id: { in: idsDemo } },
+        });
+
+        // E. Avisos criados por usuários demo
+        await tx.aviso.deleteMany({
+          where: { autor_id: { in: idsDemo } },
+        });
+
+        // F. Eventos criados por usuários demo (e seus relacionamentos órfãos)
+        const eventosDemo = await tx.evento.findMany({
+          where: { criador_id: { in: idsDemo } },
+          select: { id: true },
+        });
+        const idsEventosDemo = eventosDemo.map((e) => e.id);
+        if (idsEventosDemo.length > 0) {
+          await tx.comentario.deleteMany({
+            where: { evento_id: { in: idsEventosDemo } },
+          });
+          await tx.eventoPresenca.deleteMany({
+            where: { evento_id: { in: idsEventosDemo } },
+          });
+          await tx.evento.deleteMany({
+            where: { id: { in: idsEventosDemo } },
+          });
+        }
+
+        // G. Grupos criados por usuários demo (e seus relacionamentos órfãos)
+        const gruposDemo = await tx.grupo.findMany({
+          where: { criador_id: { in: idsDemo } },
+          select: { id: true },
+        });
+        const idsGruposDemo = gruposDemo.map((g) => g.id);
+        if (idsGruposDemo.length > 0) {
+          await tx.comentario.deleteMany({
+            where: { grupo_id: { in: idsGruposDemo } },
+          });
+          await tx.recurso.deleteMany({
+            where: { grupo_id: { in: idsGruposDemo } },
+          });
+          await tx.grupoMembro.deleteMany({
+            where: { grupo_id: { in: idsGruposDemo } },
+          });
+          await tx.evento.deleteMany({
+            where: { grupo_id: { in: idsGruposDemo } },
+          });
+          await tx.grupo.deleteMany({
+            where: { id: { in: idsGruposDemo } },
+          });
+        }
+
+        // H. Apaga os usuários demo
+        await tx.usuario.deleteMany({
+          where: { id: { in: idsDemo } },
+        });
+        console.log('✅ Usuários de demonstração e dependências limpos com sucesso.');
+      }
+
+      // =========================================================================
+      // 2. RESET OPCIONAL DE FAQ E SERVIÇOS SE SEED_RESET=true
+      // =========================================================================
+      if (resetFaqServicos) {
+        console.log('🔄 SEED_RESET=true ativo: limpando tabelas de FAQ e serviços...');
+        await tx.faq.deleteMany({});
+        await tx.servico.deleteMany({});
+      }
+
+      // =========================================================================
+      // 3. CURSOS INSTITUCIONAIS UNIFEB
+      // =========================================================================
+      const cursosNomes = [
+        'Sistemas de Informação',
+        'Engenharia Civil',
+        'Direito',
+        'Odontologia',
+        'Administração',
+        'Medicina Veterinária',
+      ];
+
+      const cursos = {};
+      for (const nome of cursosNomes) {
+        const curso = await tx.curso.upsert({
+          where: { nome },
+          update: {},
+          create: { nome },
+        });
+        cursos[nome] = curso;
+      }
+      console.log('✅ 6 Cursos criados/verificados.');
+
+      // Hashes de senha
+      const hashAdmin = await bcrypt.hash(adminPassword, 10);
+      const hashProfessor = await bcrypt.hash(professorPassword, 10);
+      const hashCalouro = await bcrypt.hash('calouro123', 10);
+      const hashPadrao = await bcrypt.hash('senha123', 10);
+
+      // =========================================================================
+      // 4. ADMINISTRADOR, PROFESSORES E CALOURO
+      // =========================================================================
+      const admin = await tx.usuario.create({
+        data: {
+          nome: 'Administrador Uniflux',
+          email: 'admin@uniflux.demo',
+          senha_hash: hashAdmin,
+          curso_id: cursos['Sistemas de Informação'].id,
+          semestre: 8,
+          papel: 'admin',
+          avatar: null,
         },
       });
-    }
-    gruposCriados.push(grupo);
-  }
-  console.log(`✅ ${gruposCriados.length} Grupos e membros inseridos (3 a 9 membros cada).`);
 
-  // 6. Recursos nos grupos (2 a 4 recursos por grupo com URLs fictícias https://example.com/...)
-  const recursosExemplo = [
-    { titulo: 'Apostila de exercícios de lógica e loops', url: 'https://example.com/apostila-algoritmos-2026.pdf', descricao: 'Material com 50 exercícios resolvidos e comentados.' },
-    { titulo: 'Guia de sintaxe básica da linguagem C', url: 'https://example.com/cheatsheet-c-moderno.pdf', descricao: 'Folha de consulta rápida com ponteiros, vetores e estruturas.' },
-    { titulo: 'Anotações compartilhadas da primeira aula', url: 'https://example.com/anotacoes-aula-01-si.pdf', descricao: 'Resumo com os principais conceitos abordados pelo professor.' },
-    { titulo: 'Slides oficiais da disciplina no portal', url: 'https://example.com/slides-oficiais-modulo-1.pdf', descricao: 'Apresentação em slides referente à primeira unidade.' },
-  ];
-
-  let totalRecursosInseridos = 0;
-  for (const gr of gruposCriados) {
-    // Busca membros existentes do grupo
-    const membrosGrupo = await prisma.grupoMembro.findMany({
-      where: { grupo_id: gr.id },
-      include: { usuario: true },
-    });
-
-    if (membrosGrupo.length === 0) continue;
-
-    // 2 a 3 recursos por grupo
-    const qtd = (gr.id % 2) === 0 ? 3 : 2;
-    for (let i = 0; i < qtd; i++) {
-      const rec = recursosExemplo[i];
-      const autorMembro = membrosGrupo[i % membrosGrupo.length].usuario;
-
-      const existeRecurso = await prisma.recurso.findFirst({
-        where: { grupo_id: gr.id, titulo: `${rec.titulo} (${gr.id})` },
+      // 2 Professores de demonstração (@uniflux.demo, nomes curtos, senha via SEED_PROFESSOR_PASSWORD)
+      const profCarlos = await tx.usuario.create({
+        data: {
+          nome: 'Carlos Mendes',
+          email: 'carlos.mendes@uniflux.demo',
+          senha_hash: hashProfessor,
+          curso_id: cursos['Sistemas de Informação'].id,
+          semestre: 1,
+          papel: 'professor',
+          avatar: 'av-01',
+        },
       });
 
-      if (!existeRecurso) {
-        await prisma.recurso.create({
+      const profHelena = await tx.usuario.create({
+        data: {
+          nome: 'Helena Costa',
+          email: 'helena.costa@uniflux.demo',
+          senha_hash: hashProfessor,
+          curso_id: cursos['Direito'].id,
+          semestre: 1,
+          papel: 'professor',
+          avatar: 'av-04',
+        },
+      });
+
+      // Calouro de demonstração (SEM grupos, SEM eventos, SEM comentários, SEM dúvidas, SEM votos, SEM avatar)
+      const calouro = await tx.usuario.create({
+        data: {
+          nome: 'Lucas Souza',
+          email: 'calouro@uniflux.demo',
+          senha_hash: hashCalouro,
+          curso_id: cursos['Sistemas de Informação'].id,
+          semestre: 1,
+          papel: 'aluno',
+          avatar: null,
+        },
+      });
+
+      // =========================================================================
+      // 5. 20 ALUNOS DE DEMONSTRAÇÃO FICTÍCIOS (@uniflux.demo)
+      // =========================================================================
+      const alunosData = [
+        { nome: 'Mariana Duarte', email: 'mariana.duarte@uniflux.demo', curso: 'Sistemas de Informação', semestre: 5, avatar: 'av-02' },
+        { nome: 'Felipe Rocha', email: 'felipe.rocha@uniflux.demo', curso: 'Sistemas de Informação', semestre: 3, avatar: 'av-03' },
+        { nome: 'Beatriz Vasconcelos', email: 'beatriz.vasconcelos@uniflux.demo', curso: 'Direito', semestre: 4, avatar: 'av-04' },
+        { nome: 'Gabriel Pires', email: 'gabriel.pires@uniflux.demo', curso: 'Engenharia Civil', semestre: 6, avatar: null },
+        { nome: 'Camila Fernandes', email: 'camila.fernandes@uniflux.demo', curso: 'Odontologia', semestre: 2, avatar: 'av-05' },
+        { nome: 'Rafael Nogueira', email: 'rafael.nogueira@uniflux.demo', curso: 'Administração', semestre: 8, avatar: null },
+        { nome: 'Ana Silva', email: 'ana.silva@uniflux.demo', curso: 'Sistemas de Informação', semestre: 1, avatar: 'av-06' },
+        { nome: 'Bruno Costa', email: 'bruno.costa@uniflux.demo', curso: 'Sistemas de Informação', semestre: 1, avatar: null },
+        { nome: 'Carla Dias', email: 'carla.dias@uniflux.demo', curso: 'Sistemas de Informação', semestre: 3, avatar: 'av-07' },
+        { nome: 'Diego Ramos', email: 'diego.ramos@uniflux.demo', curso: 'Sistemas de Informação', semestre: 5, avatar: null },
+        { nome: 'Eduarda Lima', email: 'eduarda.lima@uniflux.demo', curso: 'Sistemas de Informação', semestre: 7, avatar: 'av-08' },
+        { nome: 'Fabio Alves', email: 'fabio.alves@uniflux.demo', curso: 'Engenharia Civil', semestre: 2, avatar: null },
+        { nome: 'Gisele Ribeiro', email: 'gisele.ribeiro@uniflux.demo', curso: 'Engenharia Civil', semestre: 4, avatar: 'av-09' },
+        { nome: 'Heitor Pinto', email: 'heitor.pinto@uniflux.demo', curso: 'Direito', semestre: 2, avatar: null },
+        { nome: 'Isabela Castro', email: 'isabela.castro@uniflux.demo', curso: 'Direito', semestre: 6, avatar: 'av-10' },
+        { nome: 'Joao Mendes', email: 'joao.mendes@uniflux.demo', curso: 'Odontologia', semestre: 4, avatar: null },
+        { nome: 'Larissa Moreira', email: 'larissa.moreira@uniflux.demo', curso: 'Odontologia', semestre: 6, avatar: 'av-11' },
+        { nome: 'Matheus Barbosa', email: 'matheus.barbosa@uniflux.demo', curso: 'Administração', semestre: 2, avatar: null },
+        { nome: 'Natalia Faria', email: 'natalia.faria@uniflux.demo', curso: 'Administração', semestre: 4, avatar: 'av-12' },
+        { nome: 'Otavio Neves', email: 'otavio.neves@uniflux.demo', curso: 'Medicina Veterinária', semestre: 3, avatar: null },
+      ];
+
+      const alunos = [];
+      for (const a of alunosData) {
+        const aluno = await tx.usuario.create({
           data: {
-            grupo_id: gr.id,
-            autor_id: autorMembro.id,
-            titulo: `${rec.titulo} (${gr.id})`,
-            url: rec.url,
-            descricao: rec.descricao,
+            nome: a.nome,
+            email: a.email,
+            senha_hash: hashPadrao,
+            curso_id: cursos[a.curso].id,
+            semestre: a.semestre,
+            papel: 'aluno',
+            avatar: a.avatar,
           },
         });
-        totalRecursosInseridos++;
+        alunos.push(aluno);
       }
-    }
-  }
-  console.log(`✅ Recursos nos grupos inseridos (${totalRecursosInseridos} novos/verificados).`);
+      console.log('✅ Usuários de demonstração criados.');
 
-  // 7. Eventos Futuros (datas futuras, vinculados a cursos e alguns a grupos)
-  const agora = new Date();
-  const criarDataFutura = (dias, horas = 19) => {
-    const d = new Date(agora);
-    d.setDate(d.getDate() + dias);
-    d.setHours(horas, 0, 0, 0);
-    return d;
-  };
-
-  const grupoAlgoritmos = gruposCriados.find((g) => g.nome.includes('Algoritmos')) || gruposCriados[0];
-  const grupoWeb = gruposCriados.find((g) => g.nome.includes('Programação web')) || gruposCriados[1];
-
-  const eventosData = [
-    {
-      titulo: 'Acolhimento aos calouros UNIFEB 2026',
-      descricao: 'Boas-vindas institucionais, apresentação dos coordenadores, tour pelo campus e entrega do kit acadêmico.',
-      data_hora: criarDataFutura(2, 9),
-      local: 'Auditório Central Prof. Scannavino',
-      curso_id: null,
-      grupo_id: null,
-      criador_id: admin.id,
-      presencas: [alunos[0], alunos[1], alunos[2], alunos[6]],
-    },
-    {
-      titulo: 'Hackathon UNIFEB: Inovação e campus inteligente',
-      descricao: 'Maratona presencial de desenvolvimento de soluções digitais voltadas para a vivência universitária.',
-      data_hora: criarDataFutura(5, 8),
-      local: 'Laboratórios de Informática 1 e 2 - Bloco B',
-      curso_id: cursos['Sistemas de Informação'].id,
-      grupo_id: null,
-      criador_id: alunos[0].id,
-      presencas: [alunos[0], alunos[1], alunos[6], alunos[7]],
-    },
-    {
-      titulo: 'Plantão de dúvidas: Algoritmos e lógica',
-      descricao: 'Encontro presencial do grupo para resolver as dúvidas da primeira lista de exercícios antes da prova.',
-      data_hora: criarDataFutura(3, 17),
-      local: 'Laboratório 3 - Bloco B',
-      curso_id: cursos['Sistemas de Informação'].id,
-      grupo_id: grupoAlgoritmos.id,
-      criador_id: alunos[1].id,
-      presencas: [alunos[1], alunos[6], alunos[7]],
-    },
-    {
-      titulo: 'Oficina prática de HTML semântico e CSS',
-      descricao: 'Encontro prático para construir uma página acessível do zero em conjunto com a turma.',
-      data_hora: criarDataFutura(4, 18),
-      local: 'Laboratório 2 - Bloco B',
-      curso_id: cursos['Sistemas de Informação'].id,
-      grupo_id: grupoWeb.id,
-      criador_id: alunos[0].id,
-      presencas: [alunos[0], alunos[6], alunos[7]],
-    },
-    {
-      titulo: 'Palestra: Inteligência artificial e mercado de trabalho',
-      descricao: 'Painel com especialistas da indústria sobre como a IA está transformando as contratações e o dia a dia dev.',
-      data_hora: criarDataFutura(7, 19),
-      local: 'Auditório do Bloco A',
-      curso_id: cursos['Sistemas de Informação'].id,
-      grupo_id: null,
-      criador_id: alunos[0].id,
-      presencas: [alunos[0], alunos[8], alunos[9]],
-    },
-    {
-      titulo: 'Mesa redonda: Tendências do direito digital e LGPD',
-      descricao: 'Debate multidisciplinar sobre proteção de dados, responsabilidade em redes sociais e cibercrimes.',
-      data_hora: criarDataFutura(6, 19),
-      local: 'Salão Nobre do Bloco Jurídico',
-      curso_id: cursos['Direito'].id,
-      grupo_id: null,
-      criador_id: alunos[2].id,
-      presencas: [alunos[2], alunos[13]],
-    },
-    {
-      titulo: 'Seminário de tecnologias sustentáveis na construção',
-      descricao: 'Apresentação de projetos sustentáveis desenvolvidos pelos alunos do último ano de Engenharia.',
-      data_hora: criarDataFutura(8, 14),
-      local: 'Anfiteatro de Engenharia - Bloco D',
-      curso_id: cursos['Engenharia Civil'].id,
-      grupo_id: null,
-      criador_id: alunos[3].id,
-      presencas: [alunos[3], alunos[11]],
-    },
-    {
-      titulo: 'Feira de empregabilidade e estágios UNIFEB',
-      descricao: 'Empresas parceiras com estandes montados para captação de currículos e entrevistas rápidas.',
-      data_hora: criarDataFutura(12, 10),
-      local: 'Centro de Convivência e Praça Central',
-      curso_id: null,
-      grupo_id: null,
-      criador_id: admin.id,
-      presencas: [alunos[5], alunos[0], alunos[2]],
-    },
-  ];
-
-  const eventosCriados = [];
-  for (const ev of eventosData) {
-    let evento = await prisma.evento.findFirst({
-      where: { titulo: ev.titulo },
-    });
-
-    if (!evento) {
-      evento = await prisma.evento.create({
-        data: {
-          titulo: ev.titulo,
-          descricao: ev.descricao,
-          data_hora: ev.data_hora,
-          local: ev.local,
-          curso_id: ev.curso_id,
-          grupo_id: ev.grupo_id,
-          criador_id: ev.criador_id,
+      // =========================================================================
+      // 6. GRUPOS DE ESTUDO (SEM "&", CURTOS E REALISTAS)
+      // =========================================================================
+      const gruposDef = [
+        {
+          nome: 'Algoritmos I – estudo semanal',
+          descricao: 'Grupo de apoio para calouros resolverem listas de exercícios e tirarem dúvidas de lógica em C e Python.',
+          disciplina: 'Algoritmos I',
+          curso: 'Sistemas de Informação',
+          semestre: 1,
+          criador: alunos[1], // Felipe Rocha
+          membros: [alunos[1], alunos[6], alunos[7], alunos[0], alunos[8]],
         },
-      });
-    }
+        {
+          nome: 'Programação web – projetos',
+          descricao: 'Encontros semanais para praticar HTML semântico, CSS moderno e fundamentos de JavaScript.',
+          disciplina: 'Programação Web I',
+          curso: 'Sistemas de Informação',
+          semestre: 1,
+          criador: alunos[0], // Mariana Duarte
+          membros: [alunos[0], alunos[6], alunos[7], alunos[1], alunos[8], alunos[9]],
+        },
+        {
+          nome: 'Matemática discreta – listas e provas',
+          descricao: 'Grupo focado na preparação para provas de álgebra booleana e teoria dos conjuntos.',
+          disciplina: 'Matemática Discreta',
+          curso: 'Sistemas de Informação',
+          semestre: 1,
+          criador: alunos[6], // Ana Silva
+          membros: [alunos[6], alunos[7], alunos[1], alunos[0]],
+        },
+        {
+          nome: 'Introdução à computação – dúvidas',
+          descricao: 'Espaço aberto para trocar materiais, slides de aula e esclarecer dúvidas com veteranos.',
+          disciplina: 'Introdução à Computação',
+          curso: 'Sistemas de Informação',
+          semestre: 1,
+          criador: alunos[7], // Bruno Costa
+          membros: [alunos[7], alunos[6], alunos[0]],
+        },
+        {
+          nome: 'Comunidade dev – projetos e carreira',
+          descricao: 'Encontros para desenvolver projetos de software livre, tirar dúvidas de carreira e estágio.',
+          disciplina: 'Atividades Práticas',
+          curso: 'Sistemas de Informação',
+          semestre: null,
+          criador: alunos[0],
+          membros: [alunos[0], alunos[1], alunos[6], alunos[7], alunos[8], alunos[9], alunos[10]],
+        },
+        {
+          nome: 'Maratona de programação – treinos',
+          descricao: 'Treinos semanais de programação competitiva em juízes online como Beecrowd e LeetCode.',
+          disciplina: 'Algoritmos Avançados',
+          curso: 'Sistemas de Informação',
+          semestre: null,
+          criador: alunos[1],
+          membros: [alunos[1], alunos[0], alunos[9], alunos[10]],
+        },
+        {
+          nome: 'Banco de dados – 3º termo',
+          descricao: 'Estudos focados em PostgreSQL, modelagem relacional normalizada e otimização de consultas SQL.',
+          disciplina: 'Bancos de Dados',
+          curso: 'Sistemas de Informação',
+          semestre: 3,
+          criador: alunos[1],
+          membros: [alunos[1], alunos[8], alunos[0]],
+        },
+        {
+          nome: 'Engenharia de software – 5º termo',
+          descricao: 'Discussões sobre boas práticas de design de software, padrões de projeto e arquitetura limpa.',
+          disciplina: 'Engenharia de Software',
+          curso: 'Sistemas de Informação',
+          semestre: 5,
+          criador: alunos[0],
+          membros: [alunos[0], alunos[9], alunos[10]],
+        },
+        {
+          nome: 'Cálculo I – estudo semanal',
+          descricao: 'Grupo colaborativo de resolução de exercícios de limites, derivadas e taxas relacionadas.',
+          disciplina: 'Cálculo I',
+          curso: 'Engenharia Civil',
+          semestre: 1,
+          criador: alunos[3],
+          membros: [alunos[3], alunos[11], alunos[12]],
+        },
+        {
+          nome: 'Resistência dos materiais – 6º termo',
+          descricao: 'Aprofundamento prático em cálculo de vigas, treliças e deformações mecânicas.',
+          disciplina: 'Resistência dos Materiais',
+          curso: 'Engenharia Civil',
+          semestre: 6,
+          criador: alunos[3],
+          membros: [alunos[3], alunos[11], alunos[12]],
+        },
+        {
+          nome: 'Direito constitucional – 4º termo',
+          descricao: 'Leituras comentadas do STF e debates sobre direitos fundamentais e controle de constitucionalidade.',
+          disciplina: 'Direito Constitucional I',
+          curso: 'Direito',
+          semestre: 4,
+          criador: alunos[2],
+          membros: [alunos[2], alunos[13], alunos[14]],
+        },
+        {
+          nome: 'Simulados OAB – estudos práticos',
+          descricao: 'Resolução quinzenal de peças práticas e simulados da 1ª e 2ª fase do Exame de Ordem.',
+          disciplina: 'Prática Jurídica',
+          curso: 'Direito',
+          semestre: null,
+          criador: alunos[2],
+          membros: [alunos[2], alunos[13], alunos[14]],
+        },
+        {
+          nome: 'Anatomia dental – 2º termo',
+          descricao: 'Treino de desenho anatômico e escultura em cera nas bancadas da clínica.',
+          disciplina: 'Anatomia Dental',
+          curso: 'Odontologia',
+          semestre: 2,
+          criador: alunos[4],
+          membros: [alunos[4], alunos[15], alunos[16]],
+        },
+        {
+          nome: 'Gestão financeira – 8º termo',
+          descricao: 'Simulação de valuation de empresas, fluxo de caixa e gestão orçamentária.',
+          disciplina: 'Administração Financeira',
+          curso: 'Administração',
+          semestre: 8,
+          criador: alunos[5],
+          membros: [alunos[5], alunos[17], alunos[18]],
+        },
+      ];
 
-    // Registrar presenças de alunos (NUNCA o calouro)
-    for (const p of ev.presencas) {
-      if (p.id === calouro.id) continue;
-
-      await prisma.eventoPresenca.upsert({
-        where: {
-          evento_id_usuario_id: {
-            evento_id: evento.id,
-            usuario_id: p.id,
+      const gruposCriados = [];
+      for (const g of gruposDef) {
+        const grupo = await tx.grupo.create({
+          data: {
+            nome: g.nome,
+            descricao: g.descricao,
+            disciplina: g.disciplina,
+            curso_id: cursos[g.curso].id,
+            semestre: g.semestre,
+            criador_id: g.criador.id,
           },
-        },
-        update: {},
-        create: {
-          evento_id: evento.id,
-          usuario_id: p.id,
-        },
-      });
-    }
-    eventosCriados.push(evento);
-  }
-  console.log(`✅ ${eventosCriados.length} Eventos futuros e presenças inseridos.`);
+        });
 
-  // 8. Comentários e Respostas de exemplo em grupos e eventos (idempotente)
-  const comentariosGrupos = [
-    {
-      autor: alunos[6], // Ana Silva (caloura SI)
-      texto: 'Onde vamos nos reunir para o nosso primeiro encontro de estudos?',
-      respostas: [
+        const membrosIds = Array.from(new Set([g.criador.id, ...g.membros.map((m) => m.id)]));
+        for (const mid of membrosIds) {
+          if (mid === calouro.id) continue;
+          await tx.grupoMembro.create({
+            data: {
+              grupo_id: grupo.id,
+              usuario_id: mid,
+            },
+          });
+        }
+        gruposCriados.push(grupo);
+      }
+      console.log(`✅ ${gruposCriados.length} Grupos e membros inseridos.`);
+
+      // =========================================================================
+      // 7. RECURSOS NOS GRUPOS
+      // =========================================================================
+      const recursosExemplo = [
+        { titulo: 'Apostila de exercícios de lógica e loops', url: 'https://example.com/apostila-algoritmos-2026.pdf', descricao: 'Material com 50 exercícios resolvidos e comentados.' },
+        { titulo: 'Guia de sintaxe básica da linguagem C', url: 'https://example.com/cheatsheet-c-moderno.pdf', descricao: 'Folha de consulta rápida com ponteiros, vetores e estruturas.' },
+        { titulo: 'Anotações compartilhadas da primeira aula', url: 'https://example.com/anotacoes-aula-01-si.pdf', descricao: 'Resumo com os principais conceitos abordados pelo professor.' },
+        { titulo: 'Slides oficiais da disciplina no portal', url: 'https://example.com/slides-oficiais-modulo-1.pdf', descricao: 'Apresentação em slides referente à primeira unidade.' },
+      ];
+
+      for (let i = 0; i < gruposCriados.length; i++) {
+        const g = gruposCriados[i];
+        const autorRecurso = g.criador_id;
+        for (let r = 0; r < 3; r++) {
+          const modelo = recursosExemplo[(i + r) % recursosExemplo.length];
+          await tx.recurso.create({
+            data: {
+              grupo_id: g.id,
+              autor_id: autorRecurso,
+              titulo: `${modelo.titulo} (parte ${r + 1})`,
+              url: modelo.url,
+              descricao: modelo.descricao,
+            },
+          });
+        }
+      }
+      console.log('✅ Recursos dos grupos inseridos.');
+
+      // =========================================================================
+      // 8. EVENTOS FUTUROS
+      // =========================================================================
+      const agora = new Date();
+      const criarDataFutura = (dias, horas = 14) => {
+        const d = new Date(agora);
+        d.setDate(d.getDate() + dias);
+        d.setHours(horas, 0, 0, 0);
+        return d;
+      };
+
+      const grupoAlgoritmos = gruposCriados[0];
+      const eventosData = [
         {
-          autor: alunos[1], // Felipe Rocha (veterano criador do grupo)
-          texto: 'Vamos nos reunir no Laboratório de Informática 203 (Bloco B), nesta quinta-feira às 17h!',
-        },
-      ],
-    },
-    {
-      autor: alunos[8], // Carla Dias
-      texto: 'Pessoal, a lista 1 já foi postada no portal. Vamos resolver juntos os exercícios de repetição?',
-      respostas: [
-        {
-          autor: alunos[0], // Mariana Duarte
-          texto: 'Excelente ideia! Levarei algumas anotações e podemos começar pelos exercícios em C.',
-        },
-      ],
-    },
-  ];
-
-  for (const c of comentariosGrupos) {
-    let principal = await prisma.comentario.findFirst({
-      where: {
-        grupo_id: grupoAlgoritmos.id,
-        texto: c.texto,
-        comentario_pai_id: null,
-      },
-    });
-
-    if (!principal) {
-      principal = await prisma.comentario.create({
-        data: {
-          texto: c.texto,
+          titulo: 'Plantão de dúvidas de Algoritmos I',
+          descricao: 'Sessão prática no laboratório para resolver as questões da primeira lista de exercícios.',
+          data_hora: criarDataFutura(2, 17),
+          local: 'Laboratório de informática 203 (Bloco B)',
+          curso_id: cursos['Sistemas de Informação'].id,
           grupo_id: grupoAlgoritmos.id,
-          autor_id: c.autor.id,
+          criador_id: alunos[1].id,
+          presencas: [alunos[6], alunos[7], alunos[0]],
         },
-      });
-    }
+        {
+          titulo: 'Oficina de currículo e perfil profissional para TI',
+          descricao: 'Dicas práticas de veteranos sobre elaboração de currículo e preparação para processos seletivos.',
+          data_hora: criarDataFutura(4, 18),
+          local: 'Auditório do Bloco B',
+          curso_id: cursos['Sistemas de Informação'].id,
+          grupo_id: null,
+          criador_id: alunos[0].id,
+          presencas: [alunos[0], alunos[8], alunos[9]],
+        },
+        {
+          titulo: 'Mesa redonda: Tendências do direito digital e proteção de dados',
+          descricao: 'Debate multidisciplinar sobre temas contemporâneos de direito digital e privacidade.',
+          data_hora: criarDataFutura(6, 19),
+          local: 'Auditório central',
+          curso_id: cursos['Direito'].id,
+          grupo_id: null,
+          criador_id: alunos[2].id,
+          presencas: [alunos[2], alunos[13]],
+        },
+        {
+          titulo: 'Seminário de sustentabilidade e novos materiais',
+          descricao: 'Apresentação de pesquisas acadêmicas sobre materiais sustentáveis desenvolvidas pelos estudantes.',
+          data_hora: criarDataFutura(8, 14),
+          local: 'Auditório central',
+          curso_id: cursos['Engenharia Civil'].id,
+          grupo_id: null,
+          criador_id: alunos[3].id,
+          presencas: [alunos[3], alunos[11]],
+        },
+        {
+          titulo: 'Feira de oportunidades e estágios',
+          descricao: 'Espaço de integração com orientações sobre estágios e desenvolvimento de carreira universitária.',
+          data_hora: criarDataFutura(12, 10),
+          local: 'Espaço de convivência',
+          curso_id: null,
+          grupo_id: null,
+          criador_id: admin.id,
+          presencas: [alunos[5], alunos[0], alunos[2]],
+        },
+        {
+          titulo: 'Acolhimento aos calouros e apresentação do campus',
+          descricao: 'Tour pelos blocos, apresentação das instalações, bibliotecas e laboratórios aos ingressantes.',
+          data_hora: criarDataFutura(1, 9),
+          local: 'Centro de convivência',
+          curso_id: null,
+          grupo_id: null,
+          criador_id: admin.id,
+          presencas: [alunos[0], alunos[1], alunos[2], alunos[3]],
+        },
+        {
+          titulo: 'Workshop de introdução ao Git e GitHub',
+          descricao: 'Aprenda controle de versão moderno na prática para organizar seus trabalhos de faculdade.',
+          data_hora: criarDataFutura(5, 16),
+          local: 'Laboratório de informática 201 (Bloco B)',
+          curso_id: cursos['Sistemas de Informação'].id,
+          grupo_id: null,
+          criador_id: alunos[0].id,
+          presencas: [alunos[1], alunos[6], alunos[7]],
+        },
+        {
+          titulo: 'Simulado de cálculo de estruturas e pontes',
+          descricao: 'Resolução colaborativa de problemas típicos de provas de cálculo estrutural.',
+          data_hora: criarDataFutura(7, 15),
+          local: 'Sala 104 (Bloco de Engenharia)',
+          curso_id: cursos['Engenharia Civil'].id,
+          grupo_id: null,
+          criador_id: alunos[3].id,
+          presencas: [alunos[11], alunos[12]],
+        },
+        {
+          titulo: 'Palestra sobre bioética e direito dos animais',
+          descricao: 'Encontro com especialistas discutindo os limites éticos na medicina veterinária e legislação.',
+          data_hora: criarDataFutura(9, 19),
+          local: 'Auditório do Bloco C',
+          curso_id: cursos['Medicina Veterinária'].id,
+          grupo_id: null,
+          criador_id: admin.id,
+          presencas: [alunos[19]],
+        },
+        {
+          titulo: 'Oficina de oratória e sustentação oral jurídica',
+          descricao: 'Treinamento de argumentação e postura para audiências simuladas e júri.',
+          data_hora: criarDataFutura(11, 17),
+          local: 'Sala do Júri Simulado (Bloco Jurídico)',
+          curso_id: cursos['Direito'].id,
+          grupo_id: null,
+          criador_id: alunos[2].id,
+          presencas: [alunos[13], alunos[14]],
+        },
+      ];
 
-    if (c.respostas) {
-      for (const r of c.respostas) {
-        const existeResposta = await prisma.comentario.findFirst({
-          where: {
-            grupo_id: grupoAlgoritmos.id,
-            comentario_pai_id: principal.id,
-            texto: r.texto,
+      const eventosCriados = [];
+      for (const ev of eventosData) {
+        const evento = await tx.evento.create({
+          data: {
+            titulo: ev.titulo,
+            descricao: ev.descricao,
+            data_hora: ev.data_hora,
+            local: ev.local,
+            curso_id: ev.curso_id,
+            grupo_id: ev.grupo_id,
+            criador_id: ev.criador_id,
           },
         });
-        if (!existeResposta) {
-          await prisma.comentario.create({
+
+        for (const p of ev.presencas) {
+          if (p.id === calouro.id) continue;
+          await tx.eventoPresenca.create({
             data: {
-              texto: r.texto,
-              grupo_id: grupoAlgoritmos.id,
-              comentario_pai_id: principal.id,
-              autor_id: r.autor.id,
+              evento_id: evento.id,
+              usuario_id: p.id,
             },
           });
         }
+        eventosCriados.push(evento);
       }
-    }
-  }
+      console.log(`✅ ${eventosCriados.length} Eventos e presenças inseridos.`);
 
-  const comentariosEventos = [
-    {
-      autor: alunos[1], // Felipe Rocha
-      texto: 'Terá emissão de certificado de horas complementares após o evento?',
-      respostas: [
-        {
-          autor: admin,
-          texto: 'Sim! Todos os participantes com presença confirmada receberão certificado oficial do UNIFEB com 20 horas complementares.',
-        },
-      ],
-    },
-    {
-      autor: alunos[6], // Ana Silva
-      texto: 'Precisa levar notebook próprio para o hackathon ou os laboratórios têm computadores disponíveis?',
-      respostas: [
-        {
-          autor: admin,
-          texto: 'Recomendamos trazer o seu próprio notebook, mas teremos bancadas de apoio no Bloco B com computadores já configurados.',
-        },
-      ],
-    },
-  ];
-
-  const eventoHackathon = eventosCriados.find((e) => e.titulo.includes('Hackathon')) || eventosCriados[0];
-  for (const c of comentariosEventos) {
-    let principal = await prisma.comentario.findFirst({
-      where: {
-        evento_id: eventoHackathon.id,
-        texto: c.texto,
-        comentario_pai_id: null,
-      },
-    });
-
-    if (!principal) {
-      principal = await prisma.comentario.create({
+      // =========================================================================
+      // 9. COMENTÁRIOS ESTILO REDDIT COM 3 A 4 NÍVEIS (GRUPOS E EVENTOS)
+      // =========================================================================
+      // Conversa em Grupo (4 Níveis - Inclui "Onde vamos nos reunir?")
+      const c1 = await tx.comentario.create({
         data: {
-          texto: c.texto,
-          evento_id: eventoHackathon.id,
-          autor_id: c.autor.id,
+          texto: 'Onde vamos nos reunir para o nosso primeiro encontro de estudos?',
+          grupo_id: grupoAlgoritmos.id,
+          autor_id: alunos[6].id, // Ana Silva (Nível 1)
         },
       });
-    }
 
-    if (c.respostas) {
-      for (const r of c.respostas) {
-        const existeResposta = await prisma.comentario.findFirst({
-          where: {
-            evento_id: eventoHackathon.id,
-            comentario_pai_id: principal.id,
-            texto: r.texto,
-          },
-        });
-        if (!existeResposta) {
-          await prisma.comentario.create({
-            data: {
-              texto: r.texto,
-              evento_id: eventoHackathon.id,
-              comentario_pai_id: principal.id,
-              autor_id: r.autor.id,
-            },
-          });
-        }
+      const c2 = await tx.comentario.create({
+        data: {
+          texto: 'Vamos nos reunir no Laboratório de Informática 203 (Bloco B), nesta quinta-feira às 17h!',
+          grupo_id: grupoAlgoritmos.id,
+          comentario_pai_id: c1.id, // Nível 2
+          autor_id: alunos[1].id, // Felipe Rocha
+        },
+      });
+
+      const c3 = await tx.comentario.create({
+        data: {
+          texto: 'Precisa levar notebook próprio ou as máquinas de lá já têm o compilador C e Python instalados?',
+          grupo_id: grupoAlgoritmos.id,
+          comentario_pai_id: c2.id, // Nível 3
+          autor_id: alunos[7].id, // Bruno Costa
+        },
+      });
+
+      const c4 = await tx.comentario.create({
+        data: {
+          texto: 'As máquinas do laboratório já possuem todo o ambiente configurado, mas quem preferir pode levar o seu próprio notebook.',
+          grupo_id: grupoAlgoritmos.id,
+          comentario_pai_id: c3.id, // Nível 4
+          autor_id: alunos[1].id, // Felipe Rocha
+        },
+      });
+
+      // Segunda conversa em Grupo (3 Níveis)
+      const cLista1 = await tx.comentario.create({
+        data: {
+          texto: 'Pessoal, a lista 1 já foi postada no portal. Vamos resolver juntos os exercícios de repetição?',
+          grupo_id: grupoAlgoritmos.id,
+          autor_id: alunos[8].id, // Carla Dias (Nível 1)
+        },
+      });
+
+      const cLista2 = await tx.comentario.create({
+        data: {
+          texto: 'Excelente ideia! Levarei algumas anotações e podemos começar pelos exercícios em C.',
+          grupo_id: grupoAlgoritmos.id,
+          comentario_pai_id: cLista1.id, // Nível 2
+          autor_id: alunos[0].id, // Mariana Duarte
+        },
+      });
+
+      await tx.comentario.create({
+        data: {
+          texto: 'Perfeito, vou separar as dúvidas dos exercícios 5 e 8 sobre laços aninhados.',
+          grupo_id: grupoAlgoritmos.id,
+          comentario_pai_id: cLista2.id, // Nível 3
+          autor_id: alunos[9].id, // Diego Ramos
+        },
+      });
+
+      // Conversa em Evento (4 Níveis)
+      const eventoOficina = eventosCriados[1]; // Oficina de currículo
+      const ev1 = await tx.comentario.create({
+        data: {
+          texto: 'Terá emissão de certificado de participação após o evento?',
+          evento_id: eventoOficina.id,
+          autor_id: alunos[1].id, // Felipe Rocha (Nível 1)
+        },
+      });
+
+      const ev2 = await tx.comentario.create({
+        data: {
+          texto: 'Sim, as orientações para emissão do certificado serão informadas aos presentes.',
+          evento_id: eventoOficina.id,
+          comentario_pai_id: ev1.id, // Nível 2
+          autor_id: admin.id, // Administrador
+        },
+      });
+
+      const ev3 = await tx.comentario.create({
+        data: {
+          texto: 'As horas contam como atividades complementares na secretaria?',
+          evento_id: eventoOficina.id,
+          comentario_pai_id: ev2.id, // Nível 3
+          autor_id: alunos[6].id, // Ana Silva
+        },
+      });
+
+      const ev4 = await tx.comentario.create({
+        data: {
+          texto: 'Contam sim! Serão validadas 4 horas de atividades complementares mediante assinatura na lista de presença.',
+          evento_id: eventoOficina.id,
+          comentario_pai_id: ev3.id, // Nível 4
+          autor_id: admin.id,
+        },
+      });
+      console.log('✅ Comentários e conversas de 3 a 4 níveis inseridos.');
+
+      // Votos "Útil" de exemplo em respostas (nunca do próprio autor, nunca da conta calouro)
+      const votosUteisData = [
+        { comentario_id: c2.id, usuario_id: alunos[6].id }, // Ana Silva votou em Felipe
+        { comentario_id: c2.id, usuario_id: alunos[7].id }, // Bruno votou em Felipe
+        { comentario_id: c2.id, usuario_id: alunos[0].id }, // Mariana votou em Felipe
+        { comentario_id: c3.id, usuario_id: alunos[1].id }, // Felipe votou em Bruno
+        { comentario_id: c4.id, usuario_id: alunos[7].id }, // Bruno votou em Felipe
+        { comentario_id: c4.id, usuario_id: alunos[8].id }, // Carla votou em Felipe
+        { comentario_id: ev2.id, usuario_id: alunos[1].id }, // Felipe votou em Admin
+        { comentario_id: ev2.id, usuario_id: alunos[6].id }, // Ana Silva votou em Admin
+        { comentario_id: ev4.id, usuario_id: alunos[1].id }, // Felipe votou em Admin
+        { comentario_id: ev4.id, usuario_id: alunos[2].id }, // Larissa votou em Admin
+        { comentario_id: ev4.id, usuario_id: alunos[6].id }, // Ana Silva votou em Admin
+        { comentario_id: cLista2.id, usuario_id: alunos[8].id }, // Carla votou em Mariana
+      ];
+
+      for (const v of votosUteisData) {
+        await tx.votoUtil.create({ data: v });
       }
+      console.log(`✅ ${votosUteisData.length} Votos "Útil" de exemplo inseridos.`);
+
+      // =========================================================================
+      // 10. AVISOS NO MURAL (SEM "&", 8 AVISOS)
+      // =========================================================================
+      const avisosData = [
+        {
+          titulo: 'Boas-vindas aos calouros de Sistemas de Informação!',
+          texto: 'A coordenação do curso deseja um excelente início de jornada universitária a todos os ingressantes.',
+          curso_id: cursos['Sistemas de Informação'].id,
+          semestre: 1,
+          autor_id: profCarlos.id,
+        },
+        {
+          titulo: 'Inscrições abertas para monitoria voluntária de Algoritmos',
+          texto: 'Alunos a partir do 3º termo interessados em monitoria podem consultar a coordenação do curso para verificar as orientações.',
+          curso_id: cursos['Sistemas de Informação'].id,
+          semestre: null,
+          autor_id: alunos[0].id,
+        },
+        {
+          titulo: 'Orientações sobre o acesso à rede sem fio',
+          texto: 'Para instruções de configuração de acesso à rede sem fio institucional, consulte o suporte de tecnologia ou a secretaria.',
+          curso_id: cursos['Sistemas de Informação'].id,
+          semestre: null,
+          autor_id: admin.id,
+        },
+        {
+          titulo: 'Horário do reforço de lógica de programação',
+          texto: 'Nos encontros semanais no Laboratório de informática 2, haverá momentos de apoio aos ingressantes do 1º termo.',
+          curso_id: cursos['Sistemas de Informação'].id,
+          semestre: 1,
+          autor_id: alunos[1].id,
+        },
+        {
+          titulo: 'Horário de funcionamento da biblioteca central',
+          texto: 'A biblioteca central está disponível para consulta e empréstimos de materiais de estudo. Consulte o regulamento da instituição para horários especiais.',
+          curso_id: cursos['Direito'].id,
+          semestre: null,
+          autor_id: profHelena.id,
+        },
+        {
+          titulo: 'Entrega dos comprovantes de atividades complementares',
+          texto: 'Estudantes que precisam comprovar atividades complementares devem protocolar os documentos conforme orientações da secretaria.',
+          curso_id: cursos['Administração'].id,
+          semestre: 8,
+          autor_id: admin.id,
+        },
+        {
+          titulo: 'Manutenção preventiva no laboratório de engenharia',
+          texto: 'Informamos que o laboratório de engenharia passará por manutenção preventiva programada nesta semana.',
+          curso_id: cursos['Engenharia Civil'].id,
+          semestre: null,
+          autor_id: admin.id,
+        },
+        {
+          titulo: 'Acolhimento de pacientes na clínica odontológica',
+          texto: 'Estudantes interessados em acompanhar as atividades práticas devem consultar o regulamento da instituição.',
+          curso_id: cursos['Odontologia'].id,
+          semestre: null,
+          autor_id: alunos[4].id,
+        },
+      ];
+
+      for (const av of avisosData) {
+        await tx.aviso.create({ data: av });
+      }
+      console.log('✅ 8 Avisos do mural inseridos.');
+
+      // =========================================================================
+      // 10B. DÚVIDAS DOS ALUNOS (6 DÚVIDAS DE EXEMPLO, CURSOS E TERMOS VARIADOS)
+      // Inclui algumas sem resposta, uma resolvida com melhor resposta de professor e votos
+      // =========================================================================
+      // Dúvida 1: Sistemas de Informação (1º termo) — RESOLVIDA com melhor resposta de professor
+      const duvida1 = await tx.duvida.create({
+        data: {
+          titulo: 'Qual compilador e editor usar nas aulas de Algoritmos I?',
+          texto: 'Gostaria de configurar meu computador em casa com o mesmo ambiente dos laboratórios do Bloco B para treinar os exercícios da primeira lista. Qual compilador da linguagem C e editor de código vocês recomendam para o 1º termo?',
+          autor_id: alunos[6].id, // Ana Silva
+          curso_id: cursos['Sistemas de Informação'].id,
+          semestre: 1,
+        },
+      });
+
+      const respD1Prof = await tx.comentario.create({
+        data: {
+          texto: 'Nos laboratórios do Bloco B utilizamos o compilador GCC integrado ao editor VS Code, além do interpretador Python 3 atualizado. Recomendo instalar a extensão oficial de linguagem C no VS Code para compilar e depurar seus algoritmos passo a passo.',
+          duvida_id: duvida1.id,
+          autor_id: profCarlos.id, // Professor Carlos Mendes
+        },
+      });
+
+      await tx.comentario.create({
+        data: {
+          texto: 'Muito obrigada pela orientação, professor! Consegui instalar o ambiente e rodar o primeiro programa.',
+          duvida_id: duvida1.id,
+          comentario_pai_id: respD1Prof.id,
+          autor_id: alunos[6].id, // Ana Silva
+        },
+      });
+
+      const respD1Vet = await tx.comentario.create({
+        data: {
+          texto: 'No nosso grupo de estudo de Algoritmos I também deixamos uma folha de consulta rápida que ajuda bastante na configuração inicial.',
+          duvida_id: duvida1.id,
+          autor_id: alunos[1].id, // Felipe Rocha
+        },
+      });
+
+      // Marca a resposta do professor como Melhor resposta -> deixa a dúvida Resolvida
+      await tx.duvida.update({
+        where: { id: duvida1.id },
+        data: { melhor_resposta_id: respD1Prof.id },
+      });
+
+      // Dúvida 2: Sistemas de Informação (3º termo) — Com respostas (ainda aberta para marcar melhor resposta)
+      const duvida2 = await tx.duvida.create({
+        data: {
+          titulo: 'Como funciona a validação de certificados de cursos online para horas complementares?',
+          texto: 'Concluí dois cursos de banco de dados e controle de versão com certificado digital. Existe um limite de horas por certificado ao protocolar na secretaria acadêmica?',
+          autor_id: alunos[8].id, // Carla Dias
+          curso_id: cursos['Sistemas de Informação'].id,
+          semestre: 3,
+        },
+      });
+
+      const respD2Vet = await tx.comentario.create({
+        data: {
+          texto: 'Sim, cada modalidade de atividade complementar possui uma carga horária máxima aproveitável conforme o regulamento. Vale reunir os certificados do período e protocolar pelo portal acadêmico.',
+          duvida_id: duvida2.id,
+          autor_id: alunos[0].id, // Mariana Duarte
+        },
+      });
+
+      const respD2Prof = await tx.comentario.create({
+        data: {
+          texto: 'Bem lembrado, Mariana. Confiram sempre se o certificado contém o código de autenticidade e a carga horária expressa antes de enviar.',
+          duvida_id: duvida2.id,
+          comentario_pai_id: respD2Vet.id,
+          autor_id: profCarlos.id,
+        },
+      });
+
+      // Dúvida 3: Sistemas de Informação (1º termo) — Sem resposta (0 comentários)
+      const duvida3 = await tx.duvida.create({
+        data: {
+          titulo: 'Haverá turma extra de monitoria de Matemática Discreta antes da primeira prova?',
+          texto: 'Tenho tido dúvida nos exercícios de tabela-verdade e indução matemática do 1º termo. Alguém sabe se os monitores abrirão horário extra no período da tarde?',
+          autor_id: alunos[7].id, // Bruno Costa
+          curso_id: cursos['Sistemas de Informação'].id,
+          semestre: 1,
+        },
+      });
+
+      // Dúvida 4: Direito (4º termo) — Com resposta de professora (sem melhor resposta marcada ainda)
+      const duvida4 = await tx.duvida.create({
+        data: {
+          titulo: 'Quando iniciam os plantões de acompanhamento no Núcleo de Prática Jurídica?',
+          texto: 'Gostaria de saber a partir de qual semana os estudantes do 4º termo podem agendar observação de atendimento supervisionado no bloco jurídico.',
+          autor_id: alunos[2].id, // Beatriz Vasconcelos
+          curso_id: cursos['Direito'].id,
+          semestre: 4,
+        },
+      });
+
+      const respD4Prof = await tx.comentario.create({
+        data: {
+          texto: 'O cronograma de observação é aberto na terceira semana letiva. Basta comparecer à Sala 10 do Bloco jurídico no período vespertino para assinar a escala.',
+          duvida_id: duvida4.id,
+          autor_id: profHelena.id, // Professora Helena Costa
+        },
+      });
+
+      // Dúvida 5: Engenharia Civil (2º termo) — Sem resposta (0 comentários)
+      const duvida5 = await tx.duvida.create({
+        data: {
+          titulo: 'Qual modelo de calculadora científica é permitido nas provas de Cálculo e Física?',
+          texto: 'Estou no 2º termo de Engenharia Civil e preciso adquirir uma calculadora científica. Modelos não programáveis de duas linhas são aceitos nas avaliações?',
+          autor_id: alunos[11].id, // Fabio Alves
+          curso_id: cursos['Engenharia Civil'].id,
+          semestre: 2,
+        },
+      });
+
+      // Dúvida 6: Odontologia (2º termo) — Sem resposta (0 comentários)
+      const duvida6 = await tx.duvida.create({
+        data: {
+          titulo: 'Onde retirar a lista de instrumentais para as práticas de Anatomia Dental?',
+          texto: 'Ingressantes no 2º termo precisam levar todos os esculpidores já na primeira aula prática de laboratório ou o professor fará a conferência antes?',
+          autor_id: alunos[4].id, // Camila Fernandes
+          curso_id: cursos['Odontologia'].id,
+          semestre: 2,
+        },
+      });
+
+      // Votos "Útil" nas dúvidas (nunca do próprio autor e nunca da conta calouro)
+      const votosDuvidasData = [
+        { duvida_id: duvida1.id, usuario_id: alunos[0].id },
+        { duvida_id: duvida1.id, usuario_id: alunos[1].id },
+        { duvida_id: duvida1.id, usuario_id: alunos[7].id },
+        { duvida_id: duvida1.id, usuario_id: alunos[8].id },
+        { duvida_id: duvida2.id, usuario_id: alunos[0].id },
+        { duvida_id: duvida2.id, usuario_id: alunos[1].id },
+        { duvida_id: duvida2.id, usuario_id: alunos[6].id },
+        { duvida_id: duvida3.id, usuario_id: alunos[6].id },
+        { duvida_id: duvida3.id, usuario_id: alunos[0].id },
+        { duvida_id: duvida4.id, usuario_id: alunos[13].id },
+        { duvida_id: duvida4.id, usuario_id: alunos[14].id },
+        { duvida_id: duvida5.id, usuario_id: alunos[3].id },
+      ];
+
+      for (const vd of votosDuvidasData) {
+        await tx.votoUtilDuvida.create({ data: vd });
+      }
+
+      // Votos "Útil" nas respostas das dúvidas
+      const votosRespostasDuvidas = [
+        { comentario_id: respD1Prof.id, usuario_id: alunos[6].id },
+        { comentario_id: respD1Prof.id, usuario_id: alunos[7].id },
+        { comentario_id: respD1Prof.id, usuario_id: alunos[0].id },
+        { comentario_id: respD1Prof.id, usuario_id: alunos[1].id },
+        { comentario_id: respD1Vet.id, usuario_id: alunos[6].id },
+        { comentario_id: respD2Vet.id, usuario_id: alunos[8].id },
+        { comentario_id: respD2Vet.id, usuario_id: alunos[1].id },
+        { comentario_id: respD2Prof.id, usuario_id: alunos[8].id },
+        { comentario_id: respD4Prof.id, usuario_id: alunos[2].id },
+        { comentario_id: respD4Prof.id, usuario_id: alunos[13].id },
+      ];
+
+      for (const vr of votosRespostasDuvidas) {
+        await tx.votoUtil.create({ data: vr });
+      }
+      console.log('✅ 6 Dúvidas dos alunos, respostas e votos "Útil" inseridos.');
+
+      // =========================================================================
+      // 11. FAQ DO GUIA DO ALUNO (12 PERGUNTAS DISTINTAS EM CONSTANTES)
+      // Regra: popular somente se tabela estiver vazia; se SEED_RESET=true, já limpou antes
+      // =========================================================================
+      const faqData = [
+        {
+          categoria: CATEGORIAS_FAQ.PRIMEIROS_PASSOS,
+          pergunta: 'Como obter a carteirinha estudantil física e digital?',
+          resposta: 'A carteirinha de estudante pode ser solicitada pelos canais institucionais ou presencialmente na secretaria geral, mediante apresentação de documento com foto.',
+          ordem: 1,
+        },
+        {
+          categoria: CATEGORIAS_FAQ.PRIMEIROS_PASSOS,
+          pergunta: 'Como funciona o acesso à rede sem fio no campus?',
+          resposta: 'O acesso à rede sem fio é disponibilizado para toda a comunidade acadêmica. Para obter instruções de configuração, consulte o suporte de tecnologia ou a secretaria.',
+          ordem: 2,
+        },
+        {
+          categoria: CATEGORIAS_FAQ.PRIMEIROS_PASSOS,
+          pergunta: 'Onde encontro o calendário acadêmico oficial com datas de provas e feriados?',
+          resposta: 'O calendário completo fica fixado no mural da secretaria geral e pode ser consultado no portal acadêmico.',
+          ordem: 3,
+        },
+        {
+          categoria: CATEGORIAS_FAQ.BIBLIOTECA,
+          pergunta: 'Como funciona o empréstimo de livros na biblioteca?',
+          resposta: 'O empréstimo e a renovação de títulos do acervo seguem as normas internas da biblioteca. Consulte o balcão de atendimento ou o regulamento da instituição.',
+          ordem: 4,
+        },
+        {
+          categoria: CATEGORIAS_FAQ.BIBLIOTECA,
+          pergunta: 'Como faço para reservar salas de estudo em grupo na biblioteca?',
+          resposta: 'As salas para estudo em grupo podem ser solicitadas diretamente no balcão de atendimento da biblioteca central.',
+          ordem: 5,
+        },
+        {
+          categoria: CATEGORIAS_FAQ.BIBLIOTECA,
+          pergunta: 'A instituição disponibiliza acesso a bibliotecas virtuais e bases de artigos?',
+          resposta: 'Sim, os estudantes têm acesso a acervos e bibliotecas digitais conveniadas através do portal acadêmico.',
+          ordem: 6,
+        },
+        {
+          categoria: CATEGORIAS_FAQ.VIDA_UNIVERSITARIA,
+          pergunta: 'O que são as horas de atividades complementares e como comprová-las?',
+          resposta: 'São atividades extracurriculares exigidas para a conclusão do curso. Os certificados devem ser protocolados para validação conforme o regulamento da instituição.',
+          ordem: 7,
+        },
+        {
+          categoria: CATEGORIAS_FAQ.VIDA_UNIVERSITARIA,
+          pergunta: 'Como me inscrever em monitorias acadêmicas?',
+          resposta: 'As orientações e editais de monitoria são divulgados pela coordenação de cada curso no início do período letivo.',
+          ordem: 8,
+        },
+        {
+          categoria: CATEGORIAS_FAQ.VIDA_UNIVERSITARIA,
+          pergunta: 'Onde encontrar espaços para alimentação e descanso no campus?',
+          resposta: 'O campus dispõe de centro de convivência com mesas, pontos de energia para notebooks e opções de lanchonete.',
+          ordem: 9,
+        },
+        {
+          categoria: CATEGORIAS_FAQ.SECRETARIA_FINANCEIRO,
+          pergunta: 'Como emitir um atestado de matrícula ou histórico escolar?',
+          resposta: 'Declarações e atestados acadêmicos podem ser emitidos diretamente pelo portal do estudante ou solicitados na secretaria.',
+          ordem: 10,
+        },
+        {
+          categoria: CATEGORIAS_FAQ.SECRETARIA_FINANCEIRO,
+          pergunta: 'O que fazer caso necessite de segunda chamada de avaliação por motivo de saúde?',
+          resposta: 'A solicitação de segunda chamada deve ser aberta junto à secretaria geral, apresentando justificativa conforme o regulamento da instituição.',
+          ordem: 11,
+        },
+        {
+          categoria: CATEGORIAS_FAQ.SECRETARIA_FINANCEIRO,
+          pergunta: 'Como funciona o atendimento presencial na tesouraria?',
+          resposta: 'O atendimento financeiro é realizado no balcão de atendimento do campus nos horários informados pela instituição.',
+          ordem: 12,
+        },
+        {
+          categoria: CATEGORIAS_FAQ.SISTEMAS_DE_INFORMACAO,
+          pergunta: 'Quantas horas complementares eu preciso até o fim do curso?',
+          resposta: 'São 140 horas de atividades complementares até o fim do curso.',
+          ordem: 13,
+        },
+        {
+          categoria: CATEGORIAS_FAQ.SISTEMAS_DE_INFORMACAO,
+          pergunta: 'Quando posso começar a procurar estágio para fazer o estágio obrigatório?',
+          resposta: 'Se você não estiver trabalhando na área, já pode começar a procurar estágio a partir do 3º ano do curso.',
+          ordem: 14,
+        },
+      ];
+
+      const contagemFaqExistente = await tx.faq.count();
+      if (contagemFaqExistente === 0) {
+        for (const f of faqData) {
+          await tx.faq.create({ data: f });
+        }
+        console.log('✅ FAQ populado com 14 perguntas.');
+      } else {
+        console.log(`ℹ️ FAQ já possui ${contagemFaqExistente} perguntas. Preservando tabela sem duplicar.`);
+      }
+
+      // =========================================================================
+      // 12. SERVIÇOS DO CAMPUS (8 SERVIÇOS DISTINTOS)
+      // Regra: popular somente se tabela estiver vazia; se SEED_RESET=true, já limpou antes
+      // =========================================================================
+      const servicosData = [
+        {
+          nome: 'Secretaria geral acadêmica',
+          descricao: 'Atendimento para matrículas, orientações de disciplinas, requerimentos e emissão de documentos.',
+          bloco: 'Bloco A',
+          sala: 'Sala 102',
+          horario: 'Segunda a sexta, nos períodos matutino e noturno',
+          ordem: 1,
+        },
+        {
+          nome: 'Biblioteca central',
+          descricao: 'Acervo de livros físicos, cabines de estudo individual e salas para trabalho em grupo.',
+          bloco: 'Bloco central',
+          sala: 'Térreo e piso superior',
+          horario: 'Segunda a sexta, nos períodos matutino e noturno',
+          ordem: 2,
+        },
+        {
+          nome: 'Laboratórios de informática',
+          descricao: 'Ambientes equipados com computadores para aulas práticas, pesquisas e desenvolvimento de projetos.',
+          bloco: 'Bloco B',
+          sala: 'Salas 201 e 202',
+          horario: 'Segunda a sexta, nos períodos matutino e noturno',
+          ordem: 3,
+        },
+        {
+          nome: 'Clínica odontológica',
+          descricao: 'Atendimento clínico supervisionado para atividades práticas dos estudantes da área.',
+          bloco: 'Bloco C',
+          sala: 'Recepção da clínica',
+          horario: 'Segunda a sexta, conforme escala de estágio',
+          ordem: 4,
+        },
+        {
+          nome: 'Núcleo de prática jurídica',
+          descricao: 'Espaço de formação e atendimento prático supervisionado para estudantes do curso de Direito.',
+          bloco: 'Bloco jurídico',
+          sala: 'Sala 10',
+          horario: 'Segunda a quinta, no período vespertino',
+          ordem: 5,
+        },
+        {
+          nome: 'Tesouraria e atendimento financeiro',
+          descricao: 'Atendimento para orientações sobre mensalidades, programas estudantis e esclarecimento de dúvidas.',
+          bloco: 'Bloco A',
+          sala: 'Sala 105',
+          horario: 'Segunda a sexta, nos períodos matutino e noturno',
+          ordem: 6,
+        },
+        {
+          nome: 'Suporte de tecnologia e informática',
+          descricao: 'Atendimento e suporte técnico para utilização dos sistemas e recursos digitais do campus.',
+          bloco: 'Bloco B',
+          sala: 'Sala 104',
+          horario: 'Segunda a sexta, nos períodos matutino e noturno',
+          ordem: 7,
+        },
+        {
+          nome: 'Centro de convivência',
+          descricao: 'Área com mesas, pontos de energia para recarga de dispositivos e praça de alimentação.',
+          bloco: 'Área central',
+          sala: 'Espaço de convivência',
+          horario: 'Segunda a sexta, durante o funcionamento do campus',
+          ordem: 8,
+        },
+      ];
+
+      const contagemServicosExistente = await tx.servico.count();
+      if (contagemServicosExistente === 0) {
+        for (const s of servicosData) {
+          await tx.servico.create({ data: s });
+        }
+        console.log('✅ Serviços populados com 8 registros.');
+      } else {
+        console.log(`ℹ️ Serviços já possui ${contagemServicosExistente} registros. Preservando tabela sem duplicar.`);
+      }
+    },
+    {
+      timeout: 30000,
     }
-  }
-  console.log('✅ Comentários e respostas de exemplo em grupos e eventos inseridos.');
+  );
 
-  // 9. Avisos no Mural (6 avisos sem "&")
-  const avisosData = [
-    {
-      titulo: 'Boas-vindas aos calouros de Sistemas de Informação!',
-      texto: 'A coordenação de SI deseja um excelente início de jornada universitária a todos os ingressantes. Não esqueçam de retirar seus crachás na secretaria.',
-      curso_id: cursos['Sistemas de Informação'].id,
-      semestre: 1,
-      autor_id: admin.id,
-    },
-    {
-      titulo: 'Inscrições abertas para monitoria voluntária de Algoritmos',
-      texto: 'Alunos a partir do 3º termo com nota superior a 8,0 na disciplina podem se candidatar junto à coordenação até sexta-feira.',
-      curso_id: cursos['Sistemas de Informação'].id,
-      semestre: null,
-      autor_id: alunos[0].id,
-    },
-    {
-      titulo: 'Acesso liberado à rede Wi-Fi Acadêmica "UNIFEB_ALUNOS"',
-      texto: 'Para conectar, use sua matrícula como usuário e o CPF (apenas números) como senha inicial. Em caso de dúvidas, procure o suporte de TI no Bloco B.',
-      curso_id: cursos['Sistemas de Informação'].id,
-      semestre: null,
-      autor_id: admin.id,
-    },
-    {
-      titulo: 'Horário de funcionamento estendido da Biblioteca para as provas',
-      texto: 'A partir da próxima semana, a Biblioteca Central funcionará de segunda a sexta até as 22h30 para viabilizar grupos de estudos noturnos.',
-      curso_id: cursos['Direito'].id,
-      semestre: null,
-      autor_id: admin.id,
-    },
-    {
-      titulo: 'Entrega dos comprovantes de Atividades Complementares',
-      texto: 'Alunos do último ano devem protocolar os certificados de cursos e palestras no portal acadêmico até o final deste mês.',
-      curso_id: cursos['Administração'].id,
-      semestre: 8,
-      autor_id: admin.id,
-    },
-    {
-      titulo: 'Instalação das novas bancadas no Laboratório de Hidráulica',
-      texto: 'Informamos que o laboratório estará fechado nesta quinta para manutenção e instalação dos novos equipamentos de ensaio.',
-      curso_id: cursos['Engenharia Civil'].id,
-      semestre: null,
-      autor_id: admin.id,
-    },
-  ];
-
-  for (const av of avisosData) {
-    const existe = await prisma.aviso.findFirst({
-      where: { titulo: av.titulo },
-    });
-    if (!existe) {
-      await prisma.aviso.create({ data: av });
-    }
-  }
-  console.log('✅ Avisos do mural inseridos.');
-
-  // 10. FAQ do Guia do Calouro (12 perguntas e respostas sem "&")
-  const faqData = [
-    {
-      categoria: 'Primeiros Passos',
-      pergunta: 'Como obter minha carteirinha estudantil física e digital?',
-      resposta: 'Você pode solicitar a carteirinha digital diretamente pelo aplicativo UNIFEB Aluno ou retirar a via física na Secretaria Geral (Bloco A) levando um documento com foto.',
-      ordem: 1,
-    },
-    {
-      categoria: 'Primeiros Passos',
-      pergunta: 'Como funciona a rede Wi-Fi dentro do campus?',
-      resposta: 'Conecte-se à rede "UNIFEB_ALUNOS". Insira seu número de matrícula no campo de usuário e o seu CPF (somente dígitos) como senha.',
-      ordem: 2,
-    },
-    {
-      categoria: 'Primeiros Passos',
-      pergunta: 'Onde encontro o calendário acadêmico oficial com datas de provas e feriados?',
-      resposta: 'O calendário completo fica fixado no mural da Secretaria Geral e está disponível em PDF para download no portal acadêmico.',
-      ordem: 3,
-    },
-    {
-      categoria: 'Biblioteca',
-      pergunta: 'Quantos livros posso retirar por vez na Biblioteca Central?',
-      resposta: 'Alunos de graduação podem retirar até 4 títulos simultâneos pelo prazo de 7 dias corridos, renováveis pelo sistema online caso não haja reservas.',
-      ordem: 4,
-    },
-    {
-      categoria: 'Biblioteca',
-      pergunta: 'Como faço para reservar salas de estudo em grupo na biblioteca?',
-      resposta: 'Basta comparecer ao balcão de atendimento da Biblioteca Central com a carteirinha estudantil de ao menos dois membros do grupo.',
-      ordem: 5,
-    },
-    {
-      categoria: 'Biblioteca',
-      pergunta: 'O UNIFEB tem acesso a bibliotecas virtuais e bases de artigos?',
-      resposta: 'Sim! Os alunos têm acesso gratuito à Minha Biblioteca e à Pearson com milhares de títulos atualizados através do Portal do Aluno.',
-      ordem: 6,
-    },
-    {
-      categoria: 'Vida Universitária',
-      pergunta: 'O que são as Horas Complementares (AACC) e como comprová-las?',
-      resposta: 'São atividades extracurriculares (cursos, eventos, voluntariado, palestras) exigidas para colação de grau. Guarde os certificados para protocolar no portal.',
-      ordem: 7,
-    },
-    {
-      categoria: 'Vida Universitária',
-      pergunta: 'Como me inscrever em monitorias acadêmicas?',
-      resposta: 'Os editais de monitoria são abertos todo início de termo no mural de cada curso. Os monitores recebem certificado de horas complementares.',
-      ordem: 8,
-    },
-    {
-      categoria: 'Vida Universitária',
-      pergunta: 'Onde posso esquentar minha refeição ou almoçar no campus?',
-      resposta: 'No Centro de Convivência há fornos micro-ondas de livre acesso para alunos, mesas com tomadas e a Praça de Alimentação com cantinas conveniadas.',
-      ordem: 9,
-    },
-    {
-      categoria: 'Secretaria e Financeiro',
-      pergunta: 'Como emitir um atestado de matrícula ou histórico escolar?',
-      resposta: 'A emissão de atestados digitais com código de autenticação é gratuita e imediata através do Portal do Aluno, na aba Documentos.',
-      ordem: 10,
-    },
-    {
-      categoria: 'Secretaria e Financeiro',
-      pergunta: 'O que fazer se eu perder uma prova importante por motivo de saúde?',
-      resposta: 'Você deve abrir um requerimento de Segunda Chamada na Secretaria Geral em até 48 horas úteis após a avaliação, anexando atestado médico oficial.',
-      ordem: 11,
-    },
-    {
-      categoria: 'Secretaria e Financeiro',
-      pergunta: 'Como agendar atendimento presencial na tesouraria?',
-      resposta: 'O atendimento financeiro pode ser feito por ordem de chegada no balcão de atendimento no Bloco A ou por agendamento prévio via WhatsApp oficial.',
-      ordem: 12,
-    },
-  ];
-
-  for (const f of faqData) {
-    const existe = await prisma.faq.findFirst({
-      where: { pergunta: f.pergunta },
-    });
-    if (!existe) {
-      await prisma.faq.create({ data: f });
-    }
-  }
-  console.log('✅ FAQ do guia do calouro inserido.');
-
-  // 11. Serviços do Campus (8 serviços)
-  const servicosData = [
-    { nome: 'Secretaria Geral Acadêmica', descricao: 'Matrículas, trancamentos, requerimentos de segunda chamada e emissão de diplomas.', bloco: 'Bloco A', sala: 'Térreo - Sala 102', horario: 'Segunda a Sexta, das 08h às 21h30' },
-    { nome: 'Biblioteca Central Prof. Darcy', descricao: 'Acervo físico, empréstimos de livros, cabines de estudo individual e salas para grupos.', bloco: 'Bloco Central', sala: 'Piso 1 e 2', horario: 'Segunda a Sexta, das 07h30 às 22h30 | Sábados, das 08h às 12h' },
-    { nome: 'Laboratórios de Informática', descricao: 'Mais de 180 computadores com acesso a softwares de desenvolvimento, CAD e internet rápida.', bloco: 'Bloco B', sala: 'Salas 201 a 206', horario: 'Segunda a Sexta, das 07h30 às 22h30' },
-    { nome: 'Clínica Odontológica Integrada', descricao: 'Atendimento clínico supervisionado aberto aos alunos, funcionários e à comunidade externa.', bloco: 'Bloco C', sala: 'Recepção da Clínica', horario: 'Segunda a Sexta, das 08h às 18h' },
-    { nome: 'Núcleo de Prática Jurídica (NPJ)', descricao: 'Atendimento jurídico gratuito à população de Barretos prestado por estudantes sob tutoria.', bloco: 'Bloco Jurídico', sala: 'NPJ - Sala 10', horario: 'Segunda a Quinta, das 13h30 às 17h30' },
-    { nome: 'Tesouraria e Atendimento Financeiro', descricao: 'Negociação de mensalidades, bolsas, FIES, Prouni e emissão de boletos bancários.', bloco: 'Bloco A', sala: 'Térreo - Sala 105', horario: 'Segunda a Sexta, das 08h às 20h' },
-    { nome: 'Suporte de TI e Helpdesk', descricao: 'Configuração da rede Wi-Fi nos dispositivos dos alunos, redefinição de senhas do portal.', bloco: 'Bloco B', sala: 'Sala 104', horario: 'Segunda a Sexta, das 08h às 22h' },
-    { nome: 'Centro de Convivência e Cantinas', descricao: 'Área com mesas, tomadas para carregar notebooks, micro-ondas comunitários e lanchonetes.', bloco: 'Praça Central', sala: 'Área de Convivência', horario: 'Segunda a Sexta, das 07h às 23h' },
-  ];
-
-  for (const s of servicosData) {
-    const existe = await prisma.servico.findFirst({
-      where: { nome: s.nome },
-    });
-    if (!existe) {
-      await prisma.servico.create({ data: s });
-    }
-  }
-  console.log('✅ Serviços do campus inseridos.');
-
-  console.log('🎉 Seed idempotente concluído com sucesso!');
+  console.log('🎉 Seed idempotente executado com sucesso!');
 }
 
 main()

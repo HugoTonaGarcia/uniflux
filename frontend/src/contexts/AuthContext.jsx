@@ -56,6 +56,10 @@ export function AuthProvider({ children }) {
     return resposta;
   };
 
+  const atualizarUsuario = (dadosAtualizados) => {
+    setUser((prev) => ({ ...prev, ...dadosAtualizados }));
+  };
+
   const logout = () => {
     localStorage.removeItem('uniflux_token');
     setToken(null);
@@ -71,8 +75,11 @@ export function AuthProvider({ children }) {
         login,
         cadastro,
         logout,
+        atualizarUsuario,
         isAuthenticated: !!user,
         isAdmin: user?.papel === 'admin',
+        isProfessor: user?.papel === 'professor',
+        isStaff: user?.papel === 'admin' || user?.papel === 'professor',
       }}
     >
       {children}

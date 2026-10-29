@@ -22,6 +22,7 @@ import {
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { apiFetch } from '../services/api.js';
 import Avatar from '../components/common/Avatar.jsx';
+import SeloPapel from '../components/common/SeloPapel.jsx';
 import Comentarios from '../components/common/Comentarios.jsx';
 import { formatarData, formatarDataHora } from '../utils/date.js';
 
@@ -266,11 +267,12 @@ export default function GrupoDetalhe() {
               <span>Disciplina: {grupo.disciplina}</span>
             </div>
 
-            <div className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-2">
-              Criado em {formatarData(grupo.criado_em)} por{' '}
+            <div className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-2 flex items-center flex-wrap gap-1.5">
+              <span>Criado em {formatarData(grupo.criado_em)} por</span>
               <strong className="text-unifeb-navy dark:text-white font-semibold">
                 {grupo.criador?.nome}
               </strong>
+              <SeloPapel papel={grupo.criador?.papel} />
             </div>
           </div>
 
@@ -354,7 +356,7 @@ export default function GrupoDetalhe() {
         )}
 
         <div className="pt-3 border-t border-unifeb-border dark:border-unifeb-dark-border">
-          <h2 className="text-sm font-bold text-unifeb-navy dark:text-white uppercase tracking-wider mb-1.5">
+          <h2 className="text-sm font-bold text-unifeb-navy dark:text-white mb-1.5">
             Sobre o grupo
           </h2>
           <p className="text-sm text-unifeb-text dark:text-unifeb-dark-text leading-relaxed whitespace-pre-line">
@@ -430,20 +432,24 @@ export default function GrupoDetalhe() {
                     key={membro.usuario_id}
                     className="p-3.5 bg-unifeb-surface dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded flex items-center space-x-3"
                   >
-                    <Avatar nome={membro.nome} tamanho="md" />
+                    <Avatar avatar={membro.avatar} nome={membro.nome} tamanho="md" />
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center space-x-1.5">
+                      <div className="flex items-center flex-wrap gap-1.5">
                         <span className="font-semibold text-sm text-unifeb-navy dark:text-white truncate">
                           {membro.nome}
                         </span>
+                        <SeloPapel papel={membro.papel} />
                         {membro.is_criador && (
-                          <span className="text-[10px] uppercase font-bold text-unifeb-cyan bg-unifeb-cyan/10 px-1.5 py-0.2 rounded shrink-0">
+                          <span className="text-xs font-bold text-unifeb-cyan bg-unifeb-cyan/10 px-1.5 py-0.5 rounded shrink-0">
                             Criador
                           </span>
                         )}
                       </div>
                       <p className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-0.5 truncate">
-                        {membro.curso} • {membro.semestre}º termo
+                        {membro.curso}{' '}
+                        {membro.semestre && membro.papel === 'aluno'
+                          ? `• ${membro.semestre}º termo`
+                          : ''}
                       </p>
                     </div>
                   </div>
@@ -605,8 +611,10 @@ export default function GrupoDetalhe() {
                           </p>
                         )}
 
-                        <div className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
-                          Compartilhado por {rec.autor?.nome} em {formatarData(rec.criado_em)}
+                        <div className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted flex items-center flex-wrap gap-1.5">
+                          <span>Compartilhado por {rec.autor?.nome}</span>
+                          <SeloPapel papel={rec.autor?.papel} />
+                          <span>em {formatarData(rec.criado_em)}</span>
                         </div>
                       </div>
 

@@ -1,6 +1,6 @@
 # Uniflux - MVP Web para Hackathon Universitário (UNIFEB)
 **Tema:** Campus Inteligente & Vida Universitária
-**Objetivo:** Reduzir fricções na vida do aluno da UNIFEB, integrando calouros, conectando grupos de estudo, compartilhando recursos, divulgando eventos e centralizando avisos.
+**Objetivo:** Reduzir fricções na vida do aluno da UNIFEB, integrando alunos calouros e veteranos, conectando grupos de estudo, compartilhando recursos, divulgando eventos e centralizando avisos.
 
 ---
 
@@ -16,7 +16,7 @@
 ## STACK
 - **Front-end:** React + Vite, React Router, Tailwind CSS, lucide-react para ícones. Hospedagem: Vercel.
 - **Back-end:** Node.js + Express (API REST em /api), validação com zod, bcryptjs, jsonwebtoken, helmet, cors, express-rate-limit, multer (memoryStorage).
-- **Banco:** PostgreSQL com Prisma ORM (migrations e seed). Hospedagem: Render ou Railway.
+- **Banco:** PostgreSQL com Prisma ORM (migrations e seed). Hospedagem: Render ou Railway (ou Neon).
 - **Estrutura:** monorepo com /frontend e /backend, cada um com README e package.json.
 - **Autenticação:** e-mail + senha, JWT (validade 7 dias) enviado no cabeçalho Authorization.
 - **Fontes autohospedadas:** via @fontsource (nada de links externos).
@@ -35,43 +35,51 @@
 ## DIRETRIZES PERMANENTES DO PROJETO (REGRAS FIXAS)
 1. **Nenhuma citação a etapas ou tecnologias em telas:** Nenhuma tela pode citar etapas, tecnologias ou o processo de construção (sem painel de "Status de Implementação"). Nas páginas ainda não construídas, nunca use a palavra "Etapa"; use apenas o título da página e o texto "Em construção".
 2. **Acesso restrito (Login obrigatório):** Todas as páginas, exceto `/login` e `/cadastro`, exigem login; qualquer visitante não autenticado é redirecionado para `/login` (inclusive na rota "/"). No back-end, todas as rotas exigem autenticação obrigatória via JWT, exceto `GET /api/cursos`, `GET /api/health`, `POST /api/auth/cadastro` e `POST /api/auth/login`. Sem uso de `optionalAuth`.
-3. **Tipografia e Contraste:** Base de 16 px (`text-base`); nenhum texto funcional abaixo de 14 px (`text-sm` para descrições, listas, formulários, botões); apenas tags curtas/badges podem ter 12 px (`text-xs`). Contraste WCAG AA garantido nos modos claro e escuro.
-4. **Redação e Caixa de Frase:** Uso de caixa de frase em português (só a primeira letra maiúscula: "Grupos de estudo", "Minha conta", "Eventos e palestras", "Mural de avisos", "Guia do calouro"). Proibido o uso do caractere "&", devendo ser substituído por "e" em toda a interface e nos dados do seed. Sem rótulos pequenos em caixa alta acima de títulos. Cabeçalho de página: apenas o título e, no máximo, uma linha de apoio.
+3. **Tipografia e Contraste:** Base de 16 px (`text-base`); nenhum texto funcional abaixo de 14 px (`text-sm` para descrições, listas, formulários, botões); apenas tags curtas/badges podem ter 12 px (`text-xs`). Contraste WCAG AA garantido nos modos claro e escuro. Eliminação de cores fixas (como bg-white sem variante escura) e uso estrito de tokens do tema.
+4. **Redação e Caixa de Frase:** Uso de caixa de frase em português (só a primeira letra maiúscula: "Grupos de estudo", "Minha conta", "Eventos e palestras", "Mural de avisos", "Guia do aluno", "Painel administrativo", "Gestão do FAQ", "Serviços do campus"). Proibido o uso do caractere "&", devendo ser substituído por "e" em toda a interface e nos dados do seed. Sem rótulos pequenos em caixa alta acima de títulos. Cabeçalho de página: apenas o título e, no máximo, uma linha de apoio. No cabeçalho global, para administrador não exibir termo nem curso.
 5. **Terminologia e Ordinais (Regra Permanente):** Na interface, usar sempre 'termo'; nunca 'semestre' (ex.: "1º termo", "Todos os termos", "Grupos para o seu curso e termo", "Termo" no cadastro, "Sistemas de Informação • 1º termo"). Em toda a interface e no seed, usar ordinais º e ª (1º termo, 5º termo), nunca o símbolo de grau (°). Os nomes internos do código e das colunas do banco de dados permanecem inalterados como 'semestre'.
 
 ---
 
 ## MODELO DE DADOS (Prisma/PostgreSQL)
 - `cursos`(id, nome único)
-- `usuarios`(id, nome, email único, senha_hash, curso_id, semestre 1 a 10, papel [aluno|admin], foto bytea opcional, foto_tipo opcional, foto_oculta boolean default false, foto_atualizada_em, criado_em)
-- `grupos`(id, nome, descricao, disciplina, curso_id, semestre opcional, criador_id, oculto default false, criado_em)
+- `usuarios`(id, nome, email único, senha_hash, curso_id, semestre [1 a 10 representando o termo], papel [aluno|professor|admin], avatar opcional texto [av-01 a av-12, nulo = iniciais], criado_em)
+- `grupos`(id, nome, descricao, disciplina, curso_id, semestre opcional [termo do grupo], criador_id, oculto default false, criado_em)
 - `grupo_membros`(grupo_id, usuario_id, entrou_em) com chave composta
 - `recursos`(id, grupo_id, autor_id, titulo, url, descricao, oculto, criado_em)
 - `eventos`(id, titulo, descricao, data_hora, local, curso_id opcional, grupo_id opcional, criador_id, oculto, criado_em)
 - `evento_presencas`(evento_id, usuario_id) com chave composta
-- `avisos`(id, autor_id, titulo, texto, curso_id, semestre opcional, oculto, criado_em)
-- `comentarios`(id, autor_id, texto, grupo_id opcional, evento_id opcional, comentario_pai_id opcional com auto-relação e onDelete cascade, oculto, criado_em), com regra de pertencer a um grupo OU a um evento
+- `avisos`(id, autor_id, titulo, texto, curso_id, semestre opcional [termo do aviso], oculto, criado_em)
+- `duvidas`(id, titulo até 120, texto até 1000, autor_id, curso_id, semestre opcional [termo da dúvida], oculto default false, melhor_resposta_id opcional único referenciando `comentarios`, criada_em)
+- `comentarios`(id, autor_id, texto, grupo_id opcional, evento_id opcional, duvida_id opcional, comentario_pai_id opcional com auto-relação e onDelete cascade, oculto, removido default false, criado_em), com regra estrita de pertencer a exatamente UM alvo (grupo, evento ou dúvida) validada no back-end
 - `faq`(id, pergunta, resposta, categoria, ordem)
-- `servicos`(id, nome, descricao, bloco, sala, horario)
-- Índices em curso_id/semestre dos grupos, eventos e avisos; índice em comentario_pai_id; onDelete em cascata onde fizer sentido.
+- `servicos`(id, nome, descricao, bloco, sala, horario, ordem default 0)
+- `votos_uteis`(comentario_id, usuario_id, criado_em) com chave composta e onDelete cascade
+- `votos_uteis_duvidas`(duvida_id, usuario_id, criado_em) com chave composta e onDelete cascade
+- Índices em curso_id/semestre dos grupos, eventos, avisos e dúvidas; índice em comentario_pai_id; onDelete em cascata onde fizer sentido.
 
 ---
 
 ## REGRAS DE NEGÓCIO
-- No cadastro o aluno escolhe curso e termo. O primeiro usuário admin vem do seed.
+- No cadastro o usuário entra sempre como `aluno` (ninguém vira `professor` pelo cadastro; só o `admin` altera o papel entre `aluno` e `professor` em `/admin`). O primeiro usuário `admin` e os 2 professores de demonstração vêm do seed.
+- **Papel de Professor (`professor`) e Selos:** selo textual `"Professor"` ao lado do nome em comentários, dúvidas, avisos e listas (distinto do selo `"Admin"`). O professor pode publicar avisos oficiais para qualquer curso e termo (com selo) e apagar os próprios; criar, editar, apagar e reordenar FAQ e serviços; responder dúvidas, marcar/desmarcar `"Melhor resposta"` e ocultar comentários dentro das dúvidas. O professor NÃO pode moderar grupos, recursos ou eventos, ocultar dúvidas inteiras ou avisos de terceiros, nem ver ou alterar usuários e papéis.
 - Quem cria um grupo entra nele automaticamente como membro. Entrar e sair são ações idempotentes. Confirmar presença em evento funciona como alternar (confirmar/cancelar).
 - **Sugestões (tela Início):** grupos e eventos futuros do mesmo curso do aluno, com termo igual ao dele ou em branco, que ele ainda não tenha entrado/confirmado, ordenados por data ou número de membros. Sem tabela própria: é uma consulta.
-- **Mural:** o aluno vê avisos do seu curso e termo (ou sem termo definido). Qualquer aluno cria aviso para o seu próprio curso.
-- **Comentários e Respostas (nível único):** qualquer usuário logado comenta em grupos e eventos visíveis e responde a comentários existentes. Respostas são recuadas e ordenadas cronologicamente (mais antigas primeiro); comentários principais ficam com os mais recentes primeiro. Resposta a resposta vincula-se ao comentário principal da conversa. Quem apaga o comentário principal apaga também as respostas; autor ou admin podem apagar suas próprias respostas. O contador "Comentários (N)" soma comentários e respostas.
-- **Moderação:** apenas o admin oculta/reexibe itens (campo oculto), oculta foto de perfil (foto_oculta) e faz CRUD de FAQ e serviços. Itens ocultos não aparecem para alunos.
+- **Mural:** o aluno vê avisos do seu curso e termo (ou sem termo definido). Qualquer aluno cria aviso para o seu próprio curso; professores e admin podem publicar avisos para qualquer curso e termo.
+- **Dúvidas dos Alunos (3ª aba do Guia do aluno):** lista com busca por texto, filtro de curso (padrão: curso do aluno logado), filtro de estado (`todas`, `sem_resposta`, `resolvidas`) e ordenação (`Mais recentes` ou `Mais úteis`). Cada item exibe título, trecho, autor com avatar e selo, curso e termo, número de respostas, número de `"Útil"` e estado (`"Sem resposta"` ou `"Resolvida"`). No detalhe, pergunta completa com botão `"Útil"` e respostas em árvore reutilizando `Comentarios` (padrão `"Mais úteis"`), com a `"Melhor resposta"` fixada no topo com selo. O autor da dúvida ou um professor marca/desmarca a melhor resposta (marcar deixa a dúvida como `"Resolvida"`). Autor e admin podem apagar a dúvida; admin pode ocultar dúvidas e respostas, e professor pode ocultar comentários dentro das dúvidas.
+- **Comentários Estilo Reddit (respostas em múltiplos níveis):** qualquer comentário pode receber resposta até 8 níveis de profundidade (se exceder, aninha no mesmo pai do comentário com menção `@nome`). Listagem com consulta única retornando árvore recursiva. Exclusão física para nós folha sem respostas; exclusão lógica com `removido: true` e exibição de `[comentário removido]` sem autor para nós que possuem respostas filhas. Ocultação cascateia em todos os descendentes. Contador reflete apenas comentários não removidos e não ocultos.
+- **Voto Útil nos Comentários e nas Dúvidas:** botão `'Útil'` com alternância (`POST /api/comentarios/:id/util` e `POST /api/duvidas/:id/util`). Exige login, limita a um voto por pessoa, proíbe votação no próprio item e não se aplica a itens ocultos ou removidos. Atualização otimista na interface com reversão imediata em caso de erro.
+- **Ordenação de Eventos:** listagem aceita `?ordem=data|recentes|confirmados`, com padrão `'data'` (próximos primeiro), `'recentes'` (recém-criados) e `'confirmados'` (mais confirmados).
+- **Moderação e `/admin`:** em `/admin`, o professor vê apenas as abas `Avisos`, `Gestão do FAQ`, `Serviços` e `Dúvidas`; o admin vê todas (incluindo `Moderação` geral) e ganha a aba `Usuários` (busca por nome ou e-mail e seleção do papel: `aluno` ou `professor`). Rotas do back-end protegidas por papel.
+- **Guia do Aluno:** possui 3 abas (`"Perguntas oficiais"`, `"Dúvidas dos alunos"` e `"Serviços"`), atendendo calouros e veteranos com busca, filtros, categorias que quebram de linha e rodapé institucional.
 
 ---
 
-## FOTO DE PERFIL (opcional)
-- Sem foto, exibir avatar com as iniciais do nome, gerado no front-end, com cor de fundo derivada do nome usando só tons da paleta.
-- No navegador, redimensionar para no máximo 256x256 e comprimir antes de enviar. No back-end, aceitar só JPG, PNG ou WebP e limitar a 200 KB.
-- Endpoints para enviar/remover a própria foto e para servir a foto de um usuário (exigem login; o front busca com o token e usa URL de objeto, com cache em memória e invalidação por foto_atualizada_em). Se foto_oculta for verdadeiro, servir como se não houvesse foto.
-- Mostrar a foto no perfil, na lista de membros, nos comentários e nos eventos.
+## AVATARES PREDEFINIDOS (substitui upload de foto)
+- Foto de perfil por upload fica fora do escopo; usar iniciais ou avatares predefinidos.
+- 12 avatares como componentes SVG embutidos no front-end (sem imagens externas), com formas geométricas simples (círculos, meias-luas, listras, quadrantes) usando apenas as cores da paleta institucional. Sem rostos, sem personagens, sem gradientes.
+- Padrão quando nulo: avatar com as iniciais do nome, gerado no front-end, com cor de fundo derivada do nome usando tons da paleta.
+- Exibição consistente no perfil, cabeçalho, membros de grupos, comentários e eventos.
 
 ---
 
@@ -80,14 +88,15 @@
 - Início (sugestões + últimos avisos);
 - Grupos (lista com busca e filtros, criar, detalhe com membros, recursos, encontros e comentários, entrar/sair);
 - Eventos (lista por data, criar, detalhe com confirmar presença e comentários);
-- Mural de avisos (filtrado por curso/turma, criar aviso);
-- Guia do calouro (FAQ com busca + lista de serviços com bloco, sala e horário);
-- Perfil (dados, foto, meus grupos e eventos, acessibilidade);
-- Painel admin (moderação, FAQ, serviços).
+- Mural de avisos (filtrado por curso/termo, criar aviso);
+- Guia do aluno (FAQ com busca e quebra de botões de categoria + lista de serviços com bloco, sala e horário);
+- Perfil / Minha conta (dados, avatar, meus grupos e eventos, acessibilidade);
+- Painel admin (/admin com moderação em abas, gestão do FAQ e serviços do campus com alto contraste no tema escuro).
 
 ---
 
 ## FORA DO ESCOPO (não implementar)
+- Foto de perfil por upload fica fora do escopo; usar iniciais ou avatares predefinidos;
 - Mapa interativo;
 - Chat em tempo real;
 - Checklist do calouro;
@@ -105,13 +114,13 @@
   - Fundos: `#FFFFFF` e `#F3F6FA`
   - Texto: `#1A1F36`
   - Destaque dourado: `#C9A13B` (só em detalhes pontuais)
-  - Modo escuro: fundo `#0F1730`, cartões `#1A2547`, texto claro.
-- **Contraste mínimo:** WCAG AA (4,5:1). Texto e botões usam o azul-marinho (ou branco sobre ele); o azul-ciano só em ícones, bordas e elementos grandes.
+  - Modo escuro: fundo `#0F1730`, cartões/superfície `#1A2547`, borda `#283763`, texto claro `#F3F6FA`.
+- **Contraste mínimo:** WCAG AA (4,5:1). Texto e botões usam o azul-marinho (ou branco sobre ele); o azul-ciano só em ícones, bordas e elementos de destaque.
 - **Tipografia:** uma única família, Public Sans, com pesos 400/600/700, escala de tamanhos definida e títulos de tamanho moderado. Alinhamento à esquerda.
 - **Espaçamento:** escala de 4/8 px. Raio de borda pequeno (6 a 8 px). Bordas finas de 1px em vez de sombras pesadas; sombra só em elementos flutuantes.
 - **PROIBIDO:** gradientes, efeito vidro/blur, texto com gradiente, cartões todos idênticos com sombra grande, ícones dentro de círculos coloridos em todo lugar, emojis como ícones, seção hero centralizada com slogan, ilustrações genéricas, animações chamativas, e as cores roxo/índigo.
 - **Ícones:** somente lucide-react, com traço e tamanho consistentes. Transições discretas de até 150 ms, respeitando prefers-reduced-motion.
-- **Texto da interface:** escrito como um aluno falaria, curto e específico (ex.: "Você ainda não entrou em nenhum grupo. Veja os sugeridos para o seu curso."). Nada de frases de marketing, nem "Bem-vindo ao futuro". Estados vazios com orientação objetiva, sem ilustração.
+- **Texto da interface:** escrito como um aluno falaria, curto e específico. Nada de frases de marketing, nem "Bem-vindo ao futuro". Estados vazios com orientação objetiva, sem ilustração.
 - **Componentes:** densos e legíveis: listas com divisórias finas, cabeçalho de página simples com título e ação principal à direita, formulários com rótulo acima do campo e mensagens de erro claras.
 
 ---
@@ -122,30 +131,35 @@
 
 ---
 
-## DEPLOY (já preparar na Etapa 1)
-- **Back-end:** ler `PORT` do ambiente; rota `GET /api/health`; comando de build `"npm install && npx prisma generate && npx prisma migrate deploy"`; comando de start; script de seed idempotente (`npm run seed`).
+## DEPLOY & IDEMPOTÊNCIA DO SEED
+- **Back-end:** ler `PORT` do ambiente; rota `GET /api/health`; comando de build `"npm install && npx prisma generate && npx prisma migrate deploy"`; comando de start; script de seed verdadeiramente idempotente (`npm run seed`) e script de auditoria de duplicatas (`npm run seed:check`).
+- **Seed Idempotente:** apaga em transação apenas registros de usuários com e-mail `@uniflux.demo`. Tabelas de FAQ e serviços só são populadas se vazias; com a variável `SEED_RESET=true`, são limpas e repovoadas.
 - **Front-end:** variável `VITE_API_URL`; `vercel.json` com rewrite de todas as rotas para `index.html` (React Router).
-- **Variáveis de ambiente:** `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN`, `VITE_API_URL`, `SEED_ADMIN_PASSWORD` (senha do admin no seed, sem valor fixo no código/docs) e `VITE_SHOW_DEMO_LOGIN` (exibir botões de login de teste só se true, desligados em produção), todas documentadas em `.env.example`. Nunca versionar `.env`.
-- **Prevenção de Cold-Start:** como a hospedagem gratuita pode "dormir", o front deve mostrar uma mensagem amigável ("Acordando o servidor, aguarde alguns segundos...") quando a primeira requisição demorar.
-- **README:** como rodar localmente, como fazer deploy, contas de demonstração (e-mails fictícios com domínio `@uniflux.demo`) e checklist manual de testes da etapa.
+- **Variáveis de ambiente:** `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGIN`, `VITE_API_URL`, `SEED_ADMIN_PASSWORD`, `SEED_PROFESSOR_PASSWORD` e `VITE_SHOW_DEMO_LOGIN`, todas documentadas em `.env.example`. Nunca versionar `.env`.
+- **Prevenção de Cold-Start:** mensagem amigável ("Acordando o servidor, aguarde alguns segundos...") exibida quando a requisição demorar.
+- **README:** como rodar localmente, como fazer deploy, contas de demonstração e checklist de validação.
 
 ---
 
-## SEED (pensado para a demo)
+## SEED (dados de demonstração com conversas encadeadas)
 - 6 cursos de exemplo (incluindo Sistemas de Informação);
-- 12 grupos com nomes e disciplinas realistas e distribuídos em cursos e termos (incluir vários para Sistemas de Informação 1º termo e alguns sem termo definido);
-- 10 eventos futuros (datas relativas a hoje, nos próximos dias);
-- 6 avisos;
-- 12 perguntas de FAQ;
-- 8 serviços (secretaria, biblioteca, laboratórios, etc.);
-- 1 admin e 6 alunos de exemplo com avatar/foto fictícia e domínio `@uniflux.demo`. A senha do admin é configurada via `SEED_ADMIN_PASSWORD`.
-- **Importante:** Nenhum aluno de demonstração de Sistemas de Informação 1º termo deve estar em grupos ainda, para que a demo mostre o fluxo do calouro do zero.
+- 14 grupos com nomes e disciplinas realistas e distribuídos em cursos e termos;
+- 10 eventos futuros com presenças de exemplo;
+- 8 avisos no mural (incluindo avisos publicados por professores com selo);
+- 6 dúvidas de alunos (cursos e termos variados, algumas sem resposta, uma resolvida com melhor resposta de professor e respostas aninhadas), com votos "Útil";
+- 14 perguntas de FAQ padronizadas em constantes com caixa de frase única e sem duplicatas;
+- 8 serviços do campus com ordenação;
+- Conversas encadeadas de 3 a 4 níveis com votos "Útil" de demonstração;
+- 1 admin, 2 professores (senha via `SEED_PROFESSOR_PASSWORD`, sem valor fixo no código) e 21 alunos de exemplo fictícios com domínio `@uniflux.demo`.
+- **Importante:** A conta calouro@uniflux.demo continua sem grupos, presenças, comentários, dúvidas ou votos para demonstração do fluxo inicial.
 
 ---
 
 ## ENTREGA EM ETAPAS (uma por vez, parando para revisão)
-- **Etapa 1:** estrutura do monorepo, CONTEXTO.md, tokens de design e layout base (barra superior e navegação), schema do Prisma, migrations, seed, API de cadastro/login, telas de cadastro/login com curso e termo, rota de saúde, configuração de deploy e README.
-- **Etapa 2:** grupos (listar, criar, entrar/sair, detalhe) e tela Início com sugestões automáticas.
-- **Etapa 3:** recursos e comentários com respostas (nível único) nos grupos; eventos com confirmação de presença e comentários com respostas.
-- **Etapa 4:** mural de avisos, Guia do calouro, perfil com acessibilidade e foto de perfil.
-- **Etapa 5:** painel admin e ajustes finais de responsividade, acessibilidade e estados de tela.
+- **Etapa 1 (Concluída e Aprovada):** estrutura do monorepo, CONTEXTO.md, tokens de design e layout base, schema do Prisma, migrations, seed, API de cadastro/login, telas de cadastro/login com curso e termo, rota de saúde, configuração de deploy e README.
+- **Etapa 2 (Concluída e Aprovada):** grupos (listar, criar, entrar/sair, detalhe) e tela Início com sugestões automáticas.
+- **Etapa 3 (Concluída e Aprovada):** recursos e comentários nos grupos; eventos com confirmação de presença e comentários.
+- **Etapa 4 (Concluída e Aprovada):** mural de avisos, Guia do aluno, perfil com acessibilidade, avatares geométricos e refinamento de cards e comentários.
+- **Etapa 5 (Concluída e Aprovada):** seed verdadeiramente idempotente com exclusão de `@uniflux.demo` em transação, `SEED_RESET=true`, script `seed:check` anti-duplicatas; comentários estilo Reddit com árvore recursiva de até 8 níveis, exclusão lógica/física e cascata de moderação; painel administrativo e todas as telas com alto contraste WCAG AA no tema escuro, caixa de frase estrita, remoção de rótulos em caixa alta e cabeçalho limpo para admin; renomeação integral para "Guia do aluno"; builds e validações executadas.
+- **Lote A (Concluído e Aprovado):** categoria 'Sistemas de informação' no FAQ com orientações de horas complementares e estágio obrigatório e rodapé institucional no Guia do aluno; modelo VotoUtil no schema.prisma, rota toggle POST /api/comentarios/:id/util e botão 'Útil' otimista com tratamento de erro e bloqueio de voto próprio; seletor de ordenação de comentários ('Mais recentes' e 'Mais úteis' recursivo em todos os níveis); seletor de ordenação de eventos ('Data', 'Recém-criados', 'Mais confirmados'); votos 'Útil' de exemplo no seed preservando a conta calouro limpa.
+- **Lote B (Concluído - Pronto para Revisão):** papel `professor` com selo textual `"Professor"` distinto de `"Admin"` em comentários, dúvidas, avisos e listas; permissões granulares no back-end e em `/admin` (professor vê apenas `Avisos`, `Gestão do FAQ`, `Serviços` e `Dúvidas`; admin vê todas e ganha a aba `Usuários` com busca e troca de papel entre `aluno` e `professor`); 2 professores no seed com senha via `SEED_PROFESSOR_PASSWORD`; 3ª aba `"Dúvidas dos alunos"` no Guia do aluno (`"Perguntas oficiais"`, `"Dúvidas dos alunos"` e `"Serviços"`) com modelos `Duvida` e `VotoUtilDuvida`, `duvida_id` em `Comentario` (exatamente 1 alvo), filtros, ordenação, voto `"Útil"`, respostas em árvore com `"Melhor resposta"` fixada no topo, moderação e 6 dúvidas no seed.

@@ -55,15 +55,23 @@ export function ThemeProvider({ children }) {
     setFontScale(100);
   };
 
+  const restaurarPadrao = () => {
+    setTema('light');
+    setFontScale(100);
+  };
+
   return (
     <ThemeContext.Provider
       value={{
         tema,
+        setTema,
         toggleTema,
         fontScale,
+        setFontScale,
         aumentarFonte,
         diminuirFonte,
         resetarFonte,
+        restaurarPadrao,
       }}
     >
       {children}

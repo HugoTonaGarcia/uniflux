@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { apiFetch } from '../services/api.js';
 import Avatar from '../components/common/Avatar.jsx';
+import SeloPapel from '../components/common/SeloPapel.jsx';
 import Comentarios from '../components/common/Comentarios.jsx';
 import { formatarDataHora, formatarData } from '../utils/date.js';
 
@@ -168,12 +169,13 @@ export default function EventoDetalhe() {
               </div>
             </div>
 
-            <div className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
-              Organizado por{' '}
+            <div className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted flex items-center flex-wrap gap-1.5">
+              <span>Organizado por</span>
               <strong className="text-unifeb-navy dark:text-white font-semibold">
                 {evento.criador?.nome}
-              </strong>{' '}
-              em {formatarData(evento.criado_em)}
+              </strong>
+              <SeloPapel papel={evento.criador?.papel} />
+              <span>em {formatarData(evento.criado_em)}</span>
             </div>
           </div>
 
@@ -251,7 +253,7 @@ export default function EventoDetalhe() {
         )}
 
         <div className="pt-3 border-t border-unifeb-border dark:border-unifeb-dark-border">
-          <h2 className="text-sm font-bold text-unifeb-navy dark:text-white uppercase tracking-wider mb-1.5">
+          <h2 className="text-sm font-bold text-unifeb-navy dark:text-white mb-1.5">
             Sobre o evento
           </h2>
           <p className="text-sm text-unifeb-text dark:text-unifeb-dark-text leading-relaxed whitespace-pre-line">
@@ -280,13 +282,19 @@ export default function EventoDetalhe() {
                 key={aluno.id}
                 className="p-3 bg-unifeb-surface dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded flex items-center space-x-3"
               >
-                <Avatar nome={aluno.nome} tamanho="sm" />
+                <Avatar avatar={aluno.avatar} nome={aluno.nome} tamanho="sm" />
                 <div className="flex-1 min-w-0">
-                  <span className="font-semibold text-sm text-unifeb-navy dark:text-white truncate block">
-                    {aluno.nome}
-                  </span>
+                  <div className="flex items-center flex-wrap gap-1.5">
+                    <span className="font-semibold text-sm text-unifeb-navy dark:text-white truncate">
+                      {aluno.nome}
+                    </span>
+                    <SeloPapel papel={aluno.papel} />
+                  </div>
                   <span className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted truncate block">
-                    {aluno.curso?.nome} • {aluno.semestre}º termo
+                    {aluno.curso?.nome}{' '}
+                    {aluno.semestre && aluno.papel === 'aluno'
+                      ? `• ${aluno.semestre}º termo`
+                      : ''}
                   </span>
                 </div>
               </div>

@@ -34,7 +34,7 @@ export default function Header() {
               <span className="font-bold text-base tracking-wide leading-tight text-white">
                 UNIFLUX
               </span>
-              <span className="text-[10px] tracking-wider text-unifeb-cyan font-semibold uppercase">
+              <span className="hidden sm:inline text-[10px] tracking-wider text-unifeb-cyan font-semibold uppercase">
                 UNIFEB Barretos
               </span>
             </div>
@@ -42,7 +42,7 @@ export default function Header() {
         </div>
 
         {/* Controles de acessibilidade e autenticação */}
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center space-x-1 sm:space-x-2">
           {/* Controles de tamanho de texto */}
           <div
             className="flex items-center bg-white/10 rounded border border-white/10 p-0.5"
@@ -52,7 +52,7 @@ export default function Header() {
             <button
               type="button"
               onClick={diminuirFonte}
-              className="px-2.5 py-1 text-xs font-bold hover:bg-white/15 rounded min-w-[36px] min-h-[36px] flex items-center justify-center transition-colors"
+              className="px-2 py-1 text-xs font-bold hover:bg-white/15 rounded min-w-[40px] min-h-[40px] flex items-center justify-center transition-colors"
               title="Diminuir tamanho da fonte"
               aria-label="Diminuir tamanho da fonte"
             >
@@ -62,7 +62,7 @@ export default function Header() {
             <button
               type="button"
               onClick={aumentarFonte}
-              className="px-2.5 py-1 text-xs font-bold hover:bg-white/15 rounded min-w-[36px] min-h-[36px] flex items-center justify-center transition-colors"
+              className="px-2 py-1 text-xs font-bold hover:bg-white/15 rounded min-w-[40px] min-h-[40px] flex items-center justify-center transition-colors"
               title="Aumentar tamanho da fonte"
               aria-label="Aumentar tamanho da fonte"
             >
@@ -74,7 +74,7 @@ export default function Header() {
           <button
             type="button"
             onClick={toggleTema}
-            className="p-2 rounded hover:bg-white/10 min-w-[44px] min-h-[44px] flex items-center justify-center text-unifeb-cyan transition-colors"
+            className="p-2 rounded hover:bg-white/10 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] flex items-center justify-center text-unifeb-cyan transition-colors"
             title={tema === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
             aria-label={tema === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
           >
@@ -83,28 +83,35 @@ export default function Header() {
 
           {/* Área do usuário */}
           {isAuthenticated ? (
-            <div className="flex items-center space-x-3 pl-2 border-l border-white/15">
+            <div className="flex items-center space-x-2 sm:space-x-3 pl-1 sm:pl-2 border-l border-white/15">
               <Link
                 to="/perfil"
-                className="flex items-center space-x-2 hover:opacity-90 min-h-[44px] px-1 focus:ring-2 focus:ring-unifeb-cyan rounded transition-opacity"
+                className="flex items-center space-x-2 hover:opacity-90 min-h-[40px] min-w-[40px] px-1 focus:ring-2 focus:ring-unifeb-cyan rounded transition-opacity"
                 title="Minha conta"
                 aria-label={`Perfil de ${primeiroNome}`}
               >
-                <Avatar nome={user?.nome} tamanho="sm" />
+                <div className="w-10 h-10 flex items-center justify-center shrink-0">
+                  <Avatar avatar={user?.avatar} nome={user?.nome} tamanho="md" />
+                </div>
                 <div className="hidden sm:flex flex-col text-left">
                   <span className="text-sm font-semibold text-white leading-tight">
                     {primeiroNome}
                   </span>
                   <span className="text-xs text-white/70">
-                    {user?.semestre}º termo • {user?.curso?.nome?.split(' ')[0] || 'Aluno'}
+                    {user?.papel === 'admin'
+                      ? 'Administrador'
+                      : user?.papel === 'professor'
+                      ? `Professor • ${user?.curso?.nome?.split(' ')[0] || 'UNIFEB'}`
+                      : `${user?.semestre}º termo • ${user?.curso?.nome?.split(' ')[0] || 'Aluno'}`}
                   </span>
                 </div>
               </Link>
 
+              {/* No desktop mantém como está; no mobile o botão Sair fica dentro da tela Minha conta */}
               <button
                 type="button"
                 onClick={handleLogout}
-                className="p-2 rounded hover:bg-white/10 text-white/80 hover:text-white min-w-[44px] min-h-[44px] flex items-center justify-center transition-colors"
+                className="hidden md:flex p-2 rounded hover:bg-white/10 text-white/80 hover:text-white min-w-[44px] min-h-[44px] items-center justify-center transition-colors"
                 title="Sair da conta"
                 aria-label="Sair da conta"
               >

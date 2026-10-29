@@ -101,10 +101,14 @@ router.get('/', async (req, res) => {
           select: { id: true, nome: true },
         },
         criador: {
-          select: { id: true, nome: true },
+          select: { id: true, nome: true, avatar: true, papel: true },
         },
         _count: {
-          select: { membros: true, recursos: true, eventos: true },
+          select: {
+            membros: true,
+            recursos: req.user.papel === 'admin' ? true : { where: { oculto: false } },
+            eventos: req.user.papel === 'admin' ? true : { where: { oculto: false } },
+          },
         },
         membros: {
           where: { usuario_id: req.user.id },
@@ -170,7 +174,7 @@ router.post('/', async (req, res) => {
         },
         include: {
           curso: { select: { id: true, nome: true } },
-          criador: { select: { id: true, nome: true } },
+          criador: { select: { id: true, nome: true, avatar: true } },
         },
       });
 
@@ -210,7 +214,7 @@ router.get('/:id', async (req, res) => {
       include: {
         curso: { select: { id: true, nome: true } },
         criador: {
-          select: { id: true, nome: true, email: true, papel: true },
+          select: { id: true, nome: true, email: true, papel: true, avatar: true },
         },
         membros: {
           include: {
@@ -220,8 +224,7 @@ router.get('/:id', async (req, res) => {
                 nome: true,
                 semestre: true,
                 papel: true,
-                foto_oculta: true,
-                foto_atualizada_em: true,
+                avatar: true,
                 curso: { select: { id: true, nome: true } },
               },
             },
@@ -231,9 +234,9 @@ router.get('/:id', async (req, res) => {
         _count: {
           select: {
             membros: true,
-            recursos: true,
-            eventos: true,
-            comentarios: true,
+            recursos: req.user.papel === 'admin' ? true : { where: { oculto: false } },
+            eventos: req.user.papel === 'admin' ? true : { where: { oculto: false } },
+            comentarios: req.user.papel === 'admin' ? true : { where: { oculto: false } },
           },
         },
       },
@@ -271,6 +274,7 @@ router.get('/:id', async (req, res) => {
       membros: grupo.membros.map((m) => ({
         usuario_id: m.usuario_id,
         nome: m.usuario.nome,
+        avatar: m.usuario.avatar,
         curso: m.usuario.curso.nome,
         semestre: m.usuario.semestre,
         papel: m.usuario.papel,
@@ -438,6 +442,8 @@ router.get('/:id/recursos', async (req, res) => {
             id: true,
             nome: true,
             semestre: true,
+            avatar: true,
+            papel: true,
             curso: { select: { id: true, nome: true } },
           },
         },
@@ -526,6 +532,8 @@ router.post('/:id/recursos', async (req, res) => {
             id: true,
             nome: true,
             semestre: true,
+            avatar: true,
+            papel: true,
             curso: { select: { id: true, nome: true } },
           },
         },

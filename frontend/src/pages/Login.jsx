@@ -145,7 +145,7 @@ export default function Login() {
                 className="p-2 text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded min-h-[44px] transition-colors"
               >
                 <span className="block font-bold text-xs text-unifeb-navy dark:text-white">Calouro SI</span>
-                <span className="text-[11px] text-unifeb-text-muted">1º sem. (zerado)</span>
+                <span className="text-[11px] text-unifeb-text-muted">1º termo (zerado)</span>
               </button>
               <button
                 type="button"
@@ -153,7 +153,7 @@ export default function Login() {
                 className="p-2 text-left bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-cyan-subtle dark:hover:bg-unifeb-dark-bg/80 border border-unifeb-border dark:border-unifeb-dark-border rounded min-h-[44px] transition-colors"
               >
                 <span className="block font-bold text-xs text-unifeb-navy dark:text-white">Veterana SI</span>
-                <span className="text-[11px] text-unifeb-text-muted">5º sem. (em grupos)</span>
+                <span className="text-[11px] text-unifeb-text-muted">5º termo (em grupos)</span>
               </button>
               <button
                 type="button"

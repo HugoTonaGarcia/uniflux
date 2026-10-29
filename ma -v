@@ -1,0 +1,16 @@
+warning: in the working copy of 'backend/package.json', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/backend/package.json b/backend/package.json[m
+[1mindex c297b86..a8485dd 100644[m
+[1m--- a/backend/package.json[m
+[1m+++ b/backend/package.json[m
+[36m@@ -7,8 +7,9 @@[m
+   "scripts": {[m
+     "dev": "node --watch src/index.js",[m
+     "start": "node src/index.js",[m
+[31m-    "build": "npx prisma generate",[m
+[32m+[m[32m    "build": "npx prisma generate && npx prisma migrate deploy",[m
+     "seed": "node prisma/seed.js",[m
+[32m+[m[32m    "seed:check": "node prisma/seed-check.js",[m
+     "prisma:generate": "npx prisma generate",[m
+     "prisma:migrate": "npx prisma migrate dev",[m
+     "prisma:deploy": "npx prisma migrate deploy"[m

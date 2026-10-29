@@ -29,7 +29,7 @@ router.get('/', async (req, res) => {
       },
       include: {
         curso: { select: { id: true, nome: true } },
-        criador: { select: { id: true, nome: true } },
+        criador: { select: { id: true, nome: true, avatar: true } },
         _count: { select: { membros: true } },
       },
       orderBy: [{ membros: { _count: 'desc' } }, { criado_em: 'desc' }],
@@ -117,6 +117,22 @@ router.get('/', async (req, res) => {
       take: 4,
     });
 
+    // 5. Últimos avisos (Etapa 4 - Requisito A):
+    // 3 mais recentes do aluno (seu curso e termo, ou sem termo definido)
+    const ultimosAvisos = await prisma.aviso.findMany({
+      where: {
+        curso_id: usuario.curso_id,
+        oculto: false,
+        OR: [{ semestre: usuario.semestre }, { semestre: null }],
+      },
+      include: {
+        curso: { select: { id: true, nome: true } },
+        autor: { select: { id: true, nome: true, avatar: true, papel: true } },
+      },
+      orderBy: { criado_em: 'desc' },
+      take: 3,
+    });
+
     res.json({
       curso: usuario.curso?.nome,
       semestre: usuario.semestre,
@@ -165,6 +181,15 @@ router.get('/', async (req, res) => {
         total_confirmados: ev._count.presencas,
         total_comentarios: ev._count.comentarios,
         is_confirmado: true,
+      })),
+      ultimos_avisos: ultimosAvisos.map((av) => ({
+        id: av.id,
+        titulo: av.titulo,
+        texto: av.texto,
+        semestre: av.semestre,
+        criado_em: av.criado_em,
+        curso: av.curso,
+        autor: av.autor,
       })),
     });
   } catch (error) {

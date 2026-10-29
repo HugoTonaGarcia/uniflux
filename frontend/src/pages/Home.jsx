@@ -10,10 +10,12 @@ import {
   CheckCircle2,
   MapPin,
   Clock,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { apiFetch } from '../services/api.js';
 import Avatar from '../components/common/Avatar.jsx';
+import SeloPapel from '../components/common/SeloPapel.jsx';
 import { formatarDataHora } from '../utils/date.js';
 
 export default function Home() {
@@ -64,13 +66,20 @@ export default function Home() {
       <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center space-x-4">
-            <Avatar nome={user?.nome} tamanho="lg" />
+            <Avatar avatar={user?.avatar} nome={user?.nome} tamanho="lg" />
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-unifeb-navy dark:text-white">
-                Olá, {primeiroNome}
-              </h1>
+              <div className="flex items-center flex-wrap gap-2">
+                <h1 className="text-xl sm:text-2xl font-bold text-unifeb-navy dark:text-white">
+                  Olá, {primeiroNome}
+                </h1>
+                <SeloPapel papel={user?.papel} />
+              </div>
               <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-0.5">
-                {user?.curso?.nome} • {user?.semestre}º termo
+                {user?.papel === 'admin'
+                  ? 'Painel institucional'
+                  : user?.papel === 'professor'
+                  ? `Docente • ${user?.curso?.nome}`
+                  : `${user?.curso?.nome} • ${user?.semestre}º termo`}
               </p>
             </div>
           </div>
@@ -276,6 +285,7 @@ export default function Home() {
                     className="p-5 bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg hover:border-unifeb-cyan cursor-pointer transition-colors flex flex-col justify-between"
                     role="button"
                     tabIndex={0}
+                    aria-label={`Ver detalhes do evento: ${ev.titulo}`}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter') navigate(`/eventos/${ev.id}`);
                     }}
@@ -302,11 +312,18 @@ export default function Home() {
 
                     <div className="mt-4 pt-3 border-t border-unifeb-border dark:border-unifeb-dark-border flex items-center justify-between text-sm">
                       <span className="text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
-                        {ev.total_confirmados} confirmados
+                        {ev.total_confirmados} {ev.total_confirmados === 1 ? 'confirmado' : 'confirmados'}
                       </span>
-                      <span className="text-unifeb-cyan font-semibold hover:underline">
-                        Ver detalhes e confirmar presença
-                      </span>
+                      {ev.is_confirmado ? (
+                        <span className="text-unifeb-success font-semibold inline-flex items-center">
+                          <CheckCircle2 className="w-4 h-4 mr-1" />
+                          Presença confirmada
+                        </span>
+                      ) : (
+                        <span className="text-unifeb-cyan font-semibold hover:underline">
+                          Confirmar presença
+                        </span>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -379,6 +396,77 @@ export default function Home() {
               </div>
             </section>
           )}
+
+          {/* Seção 5: Últimos avisos (Etapa 4 - Requisito A) */}
+          <section className="space-y-3" aria-labelledby="secao-ultimos-avisos">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2
+                  id="secao-ultimos-avisos"
+                  className="text-lg font-bold text-unifeb-navy dark:text-white"
+                >
+                  Últimos avisos
+                </h2>
+                <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                  Comunicados recentes para o seu curso e termo.
+                </p>
+              </div>
+
+              <Link
+                to="/mural"
+                className="text-sm font-semibold text-unifeb-cyan hover:underline flex items-center space-x-1 shrink-0 min-h-[44px]"
+              >
+                <span>Ver todos no mural</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            {dadosHome?.ultimos_avisos?.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {dadosHome.ultimos_avisos.map((av) => (
+                  <div
+                    key={av.id}
+                    onClick={() => navigate('/mural')}
+                    className="p-5 bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg hover:border-unifeb-cyan cursor-pointer transition-colors flex flex-col justify-between"
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') navigate('/mural');
+                    }}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between text-xs text-unifeb-text-muted mb-2">
+                        <span className="font-semibold text-unifeb-navy dark:text-white bg-unifeb-surface dark:bg-unifeb-dark-bg px-2 py-0.5 rounded border border-unifeb-border dark:border-unifeb-dark-border">
+                          {av.semestre ? `${av.semestre}º termo` : 'Todos os termos'}
+                        </span>
+                        <span>{formatarDataHora(av.criado_em)}</span>
+                      </div>
+
+                      <h3 className="font-bold text-base text-unifeb-navy dark:text-white leading-snug line-clamp-2">
+                        {av.titulo}
+                      </h3>
+
+                      <p className="text-sm text-unifeb-text dark:text-unifeb-dark-text mt-2 line-clamp-3 leading-relaxed">
+                        {av.texto}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-unifeb-border dark:border-unifeb-dark-border flex items-center space-x-2 text-xs">
+                      <Avatar avatar={av.autor?.avatar} nome={av.autor?.nome} tamanho="sm" />
+                      <span className="font-semibold text-unifeb-navy dark:text-white truncate">
+                        {av.autor?.nome}
+                      </span>
+                      <SeloPapel papel={av.autor?.papel} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-6 text-center text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                Nenhum aviso publicado recentemente para o seu curso e termo.
+              </div>
+            )}
+          </section>
         </>
       )}
     </div>

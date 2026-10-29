@@ -81,7 +81,7 @@ Você pode criar gratuitamente um banco em provedores como **Neon**, **Supabase*
 
 | Papel | Nome | E-mail | Senha | Detalhes |
 | :--- | :--- | :--- | :--- | :--- |
-| **Admin** | Administrador UNIFEB | `admin@uniflux.demo` | *(Definida via SEED_ADMIN_PASSWORD)* | Permissão total de moderação e gestão |
+| **Admin** | Administrador Uniflux | `admin@uniflux.demo` | *(Definida via SEED_ADMIN_PASSWORD)* | Permissão total de moderação e gestão |
 | **Calouro** | Lucas Calouro de Souza | `calouro@uniflux.demo` | `calouro123` | Sistemas de Informação (1º termo), sem grupos ou eventos |
 | **Veterano** | Mariana Duarte | `mariana.duarte@uniflux.demo` | `senha123` | SI (5º termo), criadora de grupos |
 | **Veterano** | Felipe Rocha | `felipe.rocha@uniflux.demo` | `senha123` | SI (3º termo), monitor e criador de grupos |

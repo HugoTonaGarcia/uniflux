@@ -3,8 +3,8 @@ import { Navigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 
-export default function ProtectedRoute({ children }) {
-  const { isAuthenticated, carregando } = useAuth();
+export default function ProtectedRoute({ children, adminOnly = false, staffOnly = false }) {
+  const { isAuthenticated, isAdmin, isStaff, carregando } = useAuth();
 
   if (carregando) {
     return (
@@ -19,6 +19,14 @@ export default function ProtectedRoute({ children }) {
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (adminOnly && !isAdmin) {
+    return <Navigate to="/" replace />;
+  }
+
+  if (staffOnly && !isStaff) {
+    return <Navigate to="/" replace />;
   }
 
   return children;

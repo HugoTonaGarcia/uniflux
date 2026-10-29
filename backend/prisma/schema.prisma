@@ -8,38 +8,39 @@ datasource db {
 }
 
 model Curso {
-  id      Int       @id @default(autoincrement())
-  nome    String    @unique
+  id       Int       @id @default(autoincrement())
+  nome     String    @unique
   usuarios Usuario[]
-  grupos  Grupo[]
-  eventos Evento[]
-  avisos  Aviso[]
+  grupos   Grupo[]
+  eventos  Evento[]
+  avisos   Aviso[]
+  duvidas  Duvida[]
 
   @@map("cursos")
 }
 
 model Usuario {
-  id                 Int              @id @default(autoincrement())
-  nome               String
-  email              String           @unique
-  senha_hash         String
-  curso_id           Int
-  curso              Curso            @relation(fields: [curso_id], references: [id], onDelete: Restrict)
-  semestre           Int              // 1 a 10
-  papel              String           @default("aluno") // "aluno" ou "admin"
-  foto               Bytes?
-  foto_tipo          String?
-  foto_oculta        Boolean          @default(false)
-  foto_atualizada_em DateTime?
-  criado_em          DateTime         @default(now())
+  id                  Int              @id @default(autoincrement())
+  nome                String
+  email               String           @unique
+  senha_hash          String
+  curso_id            Int
+  curso               Curso            @relation(fields: [curso_id], references: [id], onDelete: Restrict)
+  semestre            Int              // 1 a 10
+  papel               String           @default("aluno") // "aluno", "professor" ou "admin"
+  avatar              String?          // "av-01" a "av-12", nulo = iniciais
+  criado_em           DateTime         @default(now())
 
-  grupos_criados     Grupo[]          @relation("CriadorGrupo")
-  membro_em          GrupoMembro[]
-  recursos           Recurso[]
-  eventos_criados    Evento[]         @relation("CriadorEvento")
-  eventos_presenca   EventoPresenca[]
-  avisos             Aviso[]
-  comentarios        Comentario[]
+  grupos_criados      Grupo[]          @relation("CriadorGrupo")
+  membro_em           GrupoMembro[]
+  recursos            Recurso[]
+  eventos_criados     Evento[]         @relation("CriadorEvento")
+  eventos_presenca    EventoPresenca[]
+  avisos              Aviso[]
+  comentarios         Comentario[]
+  votos_uteis         VotoUtil[]
+  duvidas             Duvida[]
+  votos_uteis_duvidas VotoUtilDuvida[]
 
   @@map("usuarios")
 }
@@ -144,22 +145,49 @@ model Aviso {
   @@map("avisos")
 }
 
+model Duvida {
+  id                 Int              @id @default(autoincrement())
+  titulo             String           @db.VarChar(120)
+  texto              String           @db.VarChar(1000)
+  autor_id           Int
+  autor              Usuario          @relation(fields: [autor_id], references: [id], onDelete: Cascade)
+  curso_id           Int
+  curso              Curso            @relation(fields: [curso_id], references: [id], onDelete: Cascade)
+  semestre           Int?             // Opcional (termo)
+  oculto             Boolean          @default(false)
+  melhor_resposta_id Int?             @unique
+  melhor_resposta    Comentario?      @relation("MelhorRespostaDuvida", fields: [melhor_resposta_id], references: [id], onDelete: SetNull)
+  criada_em          DateTime         @default(now())
+
+  comentarios        Comentario[]     @relation("ComentariosDuvida")
+  votos_uteis        VotoUtilDuvida[]
+
+  @@index([curso_id, semestre])
+  @@map("duvidas")
+}
+
 model Comentario {
-  id                Int          @id @default(autoincrement())
-  autor_id          Int
-  autor             Usuario      @relation(fields: [autor_id], references: [id], onDelete: Cascade)
-  texto             String
-  grupo_id          Int?
-  grupo             Grupo?       @relation(fields: [grupo_id], references: [id], onDelete: Cascade)
-  evento_id         Int?
-  evento            Evento?      @relation(fields: [evento_id], references: [id], onDelete: Cascade)
-  comentario_pai_id Int?
-  comentario_pai    Comentario?  @relation("ComentariosRespostas", fields: [comentario_pai_id], references: [id], onDelete: Cascade)
-  respostas         Comentario[] @relation("ComentariosRespostas")
-  oculto            Boolean      @default(false)
-  criado_em         DateTime     @default(now())
+  id                     Int          @id @default(autoincrement())
+  autor_id               Int
+  autor                  Usuario      @relation(fields: [autor_id], references: [id], onDelete: Cascade)
+  texto                  String
+  grupo_id               Int?
+  grupo                  Grupo?       @relation(fields: [grupo_id], references: [id], onDelete: Cascade)
+  evento_id              Int?
+  evento                 Evento?      @relation(fields: [evento_id], references: [id], onDelete: Cascade)
+  duvida_id              Int?
+  duvida                 Duvida?      @relation("ComentariosDuvida", fields: [duvida_id], references: [id], onDelete: Cascade)
+  duvida_melhor_resposta Duvida?      @relation("MelhorRespostaDuvida")
+  comentario_pai_id      Int?
+  comentario_pai         Comentario?  @relation("ComentariosRespostas", fields: [comentario_pai_id], references: [id], onDelete: Cascade)
+  respostas              Comentario[] @relation("ComentariosRespostas")
+  oculto                 Boolean      @default(false)
+  removido               Boolean      @default(false)
+  criado_em              DateTime     @default(now())
+  votos_uteis            VotoUtil[]
 
   @@index([comentario_pai_id])
+  @@index([duvida_id])
   @@map("comentarios")
 }
 
@@ -180,6 +208,32 @@ model Servico {
   bloco     String
   sala      String
   horario   String
+  ordem     Int    @default(0)
 
   @@map("servicos")
 }
+
+model VotoUtil {
+  comentario_id Int
+  usuario_id    Int
+  criado_em     DateTime @default(now())
+
+  comentario Comentario @relation(fields: [comentario_id], references: [id], onDelete: Cascade)
+  usuario    Usuario    @relation(fields: [usuario_id], references: [id], onDelete: Cascade)
+
+  @@id([comentario_id, usuario_id])
+  @@map("votos_uteis")
+}
+
+model VotoUtilDuvida {
+  duvida_id  Int
+  usuario_id Int
+  criado_em  DateTime @default(now())
+
+  duvida  Duvida  @relation(fields: [duvida_id], references: [id], onDelete: Cascade)
+  usuario Usuario @relation(fields: [usuario_id], references: [id], onDelete: Cascade)
+
+  @@id([duvida_id, usuario_id])
+  @@map("votos_uteis_duvidas")
+}
+

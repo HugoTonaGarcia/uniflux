@@ -94,7 +94,7 @@ router.post('/cadastro', authRateLimiter, async (req, res) => {
       { expiresIn: '7d' }
     );
 
-    const { senha_hash: _, foto: __, ...usuarioLimpo } = novoUsuario;
+    const { senha_hash: _, ...usuarioLimpo } = novoUsuario;
 
     return res.status(201).json({
       mensagem: 'Cadastro realizado com sucesso!',
@@ -143,7 +143,7 @@ router.post('/login', authRateLimiter, async (req, res) => {
       { expiresIn: '7d' }
     );
 
-    const { senha_hash: _, foto: __, ...usuarioLimpo } = usuario;
+    const { senha_hash: _, ...usuarioLimpo } = usuario;
 
     return res.json({
       mensagem: 'Login realizado com sucesso!',

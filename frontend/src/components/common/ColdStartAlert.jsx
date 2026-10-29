@@ -26,7 +26,7 @@ export default function ColdStartAlert() {
     >
       <Loader2 className="w-5 h-5 animate-spin text-unifeb-cyan shrink-0" />
       <div>
-        <p className="font-semibold text-xs uppercase tracking-wider text-unifeb-cyan">
+        <p className="font-semibold text-xs tracking-wide text-unifeb-cyan">
           Servidor em repouso
         </p>
         <p className="text-white/90">Acordando o servidor, aguarde alguns segundos...</p>

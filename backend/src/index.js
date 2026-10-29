@@ -10,6 +10,11 @@ import gruposRoutes from './routes/grupos.js';
 import eventosRoutes from './routes/eventos.js';
 import comentariosRoutes from './routes/comentarios.js';
 import sugestoesRoutes from './routes/sugestoes.js';
+import avisosRoutes from './routes/avisos.js';
+import guiaRoutes from './routes/guia.js';
+import duvidasRoutes from './routes/duvidas.js';
+import perfilRoutes from './routes/perfil.js';
+import adminRoutes from './routes/admin.js';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -44,6 +49,11 @@ app.use('/api/grupos', gruposRoutes);
 app.use('/api/eventos', eventosRoutes);
 app.use('/api/comentarios', comentariosRoutes);
 app.use('/api/sugestoes', sugestoesRoutes);
+app.use('/api/avisos', avisosRoutes);
+app.use('/api/guia', guiaRoutes);
+app.use('/api/duvidas', duvidasRoutes);
+app.use('/api/perfil', perfilRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Tratamento de rota não encontrada (404)
 app.use((req, res) => {
