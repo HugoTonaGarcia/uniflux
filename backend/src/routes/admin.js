@@ -60,18 +60,32 @@ const servicoSchema = z.object({
   bloco: z
     .string({ required_error: 'O bloco é obrigatório.' })
     .trim()
-    .min(2, 'O bloco deve ter no mínimo 2 caracteres.')
+    .min(1, 'O bloco deve ser informado.')
     .max(80, 'O bloco deve ter no máximo 80 caracteres.'),
   sala: z
-    .string({ required_error: 'A sala é obrigatória.' })
+    .string()
     .trim()
-    .min(2, 'A sala deve ter no mínimo 2 caracteres.')
-    .max(80, 'A sala deve ter no máximo 80 caracteres.'),
+    .max(120, 'A sala deve ter no máximo 120 caracteres.')
+    .optional()
+    .default(''),
   horario: z
-    .string({ required_error: 'O horário de atendimento é obrigatório.' })
+    .string()
     .trim()
-    .min(2, 'O horário deve ter no mínimo 2 caracteres.')
-    .max(120, 'O horário deve ter no máximo 120 caracteres.'),
+    .max(120, 'O horário deve ter no máximo 120 caracteres.')
+    .optional()
+    .default(''),
+  bloco_mapa: z
+    .preprocess(
+      (val) => (val === '' || val === null || val === undefined ? null : Number(val)),
+      z
+        .number({ invalid_type_error: 'O bloco no mapa deve ser um número entre 1 e 24.' })
+        .int('O bloco no mapa deve ser um número inteiro.')
+        .min(1, 'O bloco no mapa deve ser entre 1 e 24.')
+        .max(24, 'O bloco no mapa deve ser entre 1 e 24.')
+        .nullable()
+    )
+    .optional()
+    .default(null),
   ordem: z.coerce.number().int().min(0).default(0),
 });
 

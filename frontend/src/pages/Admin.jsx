@@ -29,6 +29,7 @@ import AbaErrorBoundary from '../components/common/AbaErrorBoundary.jsx';
 import Avatar from '../components/common/Avatar.jsx';
 import SeloPapel from '../components/common/SeloPapel.jsx';
 import DuvidasAlunos from '../components/guia/DuvidasAlunos.jsx';
+import { MAPA_BLOCOS } from '../data/mapaBlocos.js';
 import { formatarDataHora } from '../utils/date.js';
 
 export default function Admin() {
@@ -1479,8 +1480,15 @@ function SecaoServicos({ onNotificar }) {
               <div className="space-y-2 flex-1">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-semibold text-unifeb-navy dark:text-white bg-unifeb-surface dark:bg-unifeb-dark-bg px-2.5 py-0.5 rounded border border-unifeb-border dark:border-unifeb-dark-border">
-                    {servico.bloco} • {servico.sala}
+                    {servico.bloco}
+                    {servico.sala && servico.sala.trim() ? ` • ${servico.sala}` : ''}
                   </span>
+                  {servico.bloco_mapa !== null && servico.bloco_mapa !== undefined && (
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded font-semibold bg-unifeb-cyan/15 text-unifeb-navy dark:text-unifeb-cyan border border-unifeb-cyan/30">
+                      <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
+                      Bloco no mapa: {servico.bloco_mapa}
+                    </span>
+                  )}
                   <span className="text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
                     Ordem: {servico.ordem ?? index + 1}
                   </span>
@@ -1494,9 +1502,11 @@ function SecaoServicos({ onNotificar }) {
                   {servico.descricao}
                 </p>
 
-                <p className="text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
-                  Horário: {servico.horario}
-                </p>
+                {servico.horario && servico.horario.trim() && (
+                  <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                    Horário: {servico.horario}
+                  </p>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5 flex-shrink-0 self-end md:self-start pt-2 md:pt-0">
@@ -1568,6 +1578,7 @@ function ModalServico({ item, salvando, onSalvar, onFechar }) {
   const idDesc = useId();
   const idBloco = useId();
   const idSala = useId();
+  const idBlocoMapa = useId();
   const idHorario = useId();
   const idOrdem = useId();
 
@@ -1575,6 +1586,9 @@ function ModalServico({ item, salvando, onSalvar, onFechar }) {
   const [descricao, setDescricao] = useState(item?.descricao || '');
   const [bloco, setBloco] = useState(item?.bloco || '');
   const [sala, setSala] = useState(item?.sala || '');
+  const [blocoMapa, setBlocoMapa] = useState(
+    item?.bloco_mapa !== null && item?.bloco_mapa !== undefined ? String(item.bloco_mapa) : ''
+  );
   const [horario, setHorario] = useState(item?.horario || '');
   const [ordem, setOrdem] = useState(item?.ordem !== undefined ? item.ordem : 0);
   const [erro, setErro] = useState('');
@@ -1583,16 +1597,16 @@ function ModalServico({ item, salvando, onSalvar, onFechar }) {
     e.preventDefault();
     setErro('');
 
-    if (nome.trim().length < 3) {
-      setErro('O nome do serviço deve ter no mínimo 3 caracteres.');
+    if (nome.trim().length < 2) {
+      setErro('O nome do serviço deve ter no mínimo 2 caracteres.');
       return;
     }
     if (descricao.trim().length < 5) {
       setErro('A descrição deve ter no mínimo 5 caracteres.');
       return;
     }
-    if (!bloco.trim() || !sala.trim() || !horario.trim()) {
-      setErro('Bloco, sala e horário são obrigatórios.');
+    if (!bloco.trim()) {
+      setErro('O bloco é obrigatório.');
       return;
     }
 
@@ -1602,6 +1616,7 @@ function ModalServico({ item, salvando, onSalvar, onFechar }) {
       bloco: bloco.trim(),
       sala: sala.trim(),
       horario: horario.trim(),
+      bloco_mapa: blocoMapa === '' ? null : Number(blocoMapa),
       ordem: Number(ordem) || 0,
     });
   };
@@ -1613,7 +1628,7 @@ function ModalServico({ item, salvando, onSalvar, onFechar }) {
       aria-modal="true"
       aria-labelledby="titulo-modal-servico"
     >
-      <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-xl w-full max-w-lg p-6 shadow-xl space-y-5">
+      <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-xl w-full max-w-lg p-6 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between pb-3 border-b border-unifeb-border dark:border-unifeb-dark-border">
           <h2 id="titulo-modal-servico" className="text-lg font-bold text-unifeb-navy dark:text-white">
             {item ? 'Editar serviço do campus' : 'Novo serviço do campus'}
@@ -1646,7 +1661,7 @@ function ModalServico({ item, salvando, onSalvar, onFechar }) {
               required
               value={nome}
               onChange={(e) => setNome(e.target.value)}
-              placeholder="Ex: Secretaria geral acadêmica"
+              placeholder="Ex: Biblioteca"
               className="w-full px-4 py-2.5 text-sm rounded-lg border border-unifeb-border dark:border-unifeb-dark-border bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:ring-2 focus:ring-unifeb-cyan min-h-[44px]"
             />
           </div>
@@ -1677,39 +1692,56 @@ function ModalServico({ item, salvando, onSalvar, onFechar }) {
                 required
                 value={bloco}
                 onChange={(e) => setBloco(e.target.value)}
-                placeholder="Ex: Bloco A"
+                placeholder="Ex: Bloco 2 – Monteiro Filho"
                 className="w-full px-4 py-2.5 text-sm rounded-lg border border-unifeb-border dark:border-unifeb-dark-border bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:ring-2 focus:ring-unifeb-cyan min-h-[44px]"
               />
             </div>
 
             <div>
               <label htmlFor={idSala} className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1">
-                Sala *
+                Sala ou pavimento
               </label>
               <input
                 id={idSala}
                 type="text"
-                required
                 value={sala}
                 onChange={(e) => setSala(e.target.value)}
-                placeholder="Ex: Sala 102"
+                placeholder="Ex: Térreo"
                 className="w-full px-4 py-2.5 text-sm rounded-lg border border-unifeb-border dark:border-unifeb-dark-border bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:ring-2 focus:ring-unifeb-cyan min-h-[44px]"
               />
             </div>
           </div>
 
+          <div>
+            <label htmlFor={idBlocoMapa} className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1">
+              Bloco no mapa
+            </label>
+            <select
+              id={idBlocoMapa}
+              value={blocoMapa}
+              onChange={(e) => setBlocoMapa(e.target.value)}
+              className="w-full px-4 py-2.5 text-sm rounded-lg border border-unifeb-border dark:border-unifeb-dark-border bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:ring-2 focus:ring-unifeb-cyan min-h-[44px]"
+            >
+              <option value="">Sem bloco numerado (vazio)</option>
+              {MAPA_BLOCOS.map((b) => (
+                <option key={b.numero} value={b.numero}>
+                  {b.numero} – {b.nome}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="sm:col-span-2">
               <label htmlFor={idHorario} className="block text-sm font-semibold text-unifeb-navy dark:text-white mb-1">
-                Horário de funcionamento *
+                Horário de funcionamento (opcional)
               </label>
               <input
                 id={idHorario}
                 type="text"
-                required
                 value={horario}
                 onChange={(e) => setHorario(e.target.value)}
-                placeholder="Ex: Segunda a sexta, nos períodos matutino e noturno"
+                placeholder="Deixe em branco quando não informado"
                 className="w-full px-4 py-2.5 text-sm rounded-lg border border-unifeb-border dark:border-unifeb-dark-border bg-white dark:bg-unifeb-dark-bg text-unifeb-text dark:text-white focus:outline-none focus:ring-2 focus:ring-unifeb-cyan min-h-[44px]"
               />
             </div>

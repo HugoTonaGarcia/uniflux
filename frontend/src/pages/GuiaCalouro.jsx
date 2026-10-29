@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -8,10 +8,12 @@ import {
   Loader2,
   HelpCircle,
   MessageSquare,
+  MapPin,
   X,
 } from 'lucide-react';
 import { apiFetch } from '../services/api.js';
 import DuvidasAlunos from '../components/guia/DuvidasAlunos.jsx';
+import MapaCampus from '../components/guia/MapaCampus.jsx';
 
 export default function GuiaCalouro() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -42,10 +44,35 @@ export default function GuiaCalouro() {
   const [itensAbertos, setItensAbertos] = useState({});
   const [carregandoFaq, setCarregandoFaq] = useState(true);
 
-  // Serviços state
+  // Serviços e mapa state
   const [servicos, setServicos] = useState([]);
   const [buscaServicos, setBuscaServicos] = useState('');
   const [carregandoServicos, setCarregandoServicos] = useState(true);
+  const [marcadorAtivoId, setMarcadorAtivoId] = useState(null);
+  const [focoMapaContador, setFocoMapaContador] = useState(0);
+  const mapaContainerRef = useRef(null);
+
+  const obterMarcadorDoServico = (serv) => {
+    if (serv.bloco_mapa !== null && serv.bloco_mapa !== undefined && serv.bloco_mapa !== '') {
+      return String(serv.bloco_mapa);
+    }
+    const texto = `${serv.nome || ''} ${serv.bloco || ''}`.toLowerCase();
+    if (texto.includes('portaria 2')) return 'P2';
+    if (texto.includes('portaria 3')) return 'P3';
+    if (texto.includes('portaria')) return 'P1';
+    return null;
+  };
+
+  const handleVerNoMapa = (serv) => {
+    const idMarcador = obterMarcadorDoServico(serv);
+    if (idMarcador) {
+      setMarcadorAtivoId(idMarcador);
+      setFocoMapaContador((c) => c + 1);
+    }
+    if (mapaContainerRef.current) {
+      mapaContainerRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   // Carregar dados de FAQ
   useEffect(() => {
@@ -186,7 +213,7 @@ export default function GuiaCalouro() {
             }`}
           >
             <Building className="w-4 h-4 text-unifeb-cyan" />
-            <span>Serviços</span>
+            <span>Serviços e mapa</span>
           </button>
         </div>
       </div>
@@ -348,7 +375,7 @@ export default function GuiaCalouro() {
         </section>
       )}
 
-      {/* ABA 3: SERVIÇOS (Bloco, Sala, Horário) */}
+      {/* ABA 3: SERVIÇOS E MAPA */}
       {abaAtiva === 'servicos' && (
         <section
           id="painel-servicos"
@@ -356,8 +383,25 @@ export default function GuiaCalouro() {
           aria-labelledby="aba-servicos"
           className="space-y-4"
         >
-          {/* Busca de serviços */}
-          <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-4">
+          {/* Mapa interativo no topo (altura limitada no celular e controles por teclado/toque/mouse) */}
+          <MapaCampus
+            containerRefExterno={mapaContainerRef}
+            marcadorAtivoId={marcadorAtivoId}
+            focoContador={focoMapaContador}
+            onSelecionarMarcador={(id) => setMarcadorAtivoId(id)}
+            servicos={servicos}
+          />
+
+          {/* Busca de serviços (a lista abaixo também é a alternativa em texto do mapa) */}
+          <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-4 space-y-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+              <h2 className="text-base font-bold text-unifeb-navy dark:text-white">
+                Lista de serviços e blocos do campus
+              </h2>
+              <span className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                Alternativa em texto do mapa
+              </span>
+            </div>
             <div className="relative">
               <Search className="w-4 h-4 text-unifeb-text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
@@ -365,14 +409,14 @@ export default function GuiaCalouro() {
                 value={buscaServicos}
                 onChange={(e) => setBuscaServicos(e.target.value)}
                 placeholder="Buscar por nome do setor, bloco, sala ou serviço..."
-                className="w-full pl-9 pr-9 py-2 text-sm bg-white dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded focus:ring-2 focus:ring-unifeb-cyan focus:outline-none min-h-[44px]"
+                className="w-full pl-9 pr-9 py-2 text-sm bg-white dark:bg-unifeb-dark-bg border border-unifeb-border dark:border-unifeb-dark-border rounded focus:ring-2 focus:ring-unifeb-cyan focus:outline-none min-h-[44px] text-unifeb-text dark:text-white"
                 aria-label="Buscar serviços do campus"
               />
               {buscaServicos && (
                 <button
                   type="button"
                   onClick={() => setBuscaServicos('')}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-unifeb-text-muted hover:text-unifeb-navy p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-unifeb-text-muted hover:text-unifeb-navy dark:hover:text-white p-1"
                   aria-label="Limpar busca de serviços"
                 >
                   <X className="w-4 h-4" />
@@ -391,36 +435,67 @@ export default function GuiaCalouro() {
             </div>
           ) : servicosFiltrados.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {servicosFiltrados.map((serv) => (
-                <article
-                  key={serv.id}
-                  className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-5 flex flex-col justify-between space-y-3 hover:border-unifeb-cyan/50 transition-colors"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center space-x-2 text-xs">
-                      <span className="font-semibold text-unifeb-navy dark:text-white bg-unifeb-surface dark:bg-unifeb-dark-bg px-2 py-0.5 rounded border border-unifeb-border dark:border-unifeb-dark-border">
-                        {serv.bloco}
-                      </span>
-                      <span className="font-medium text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
-                        {serv.sala}
-                      </span>
+              {servicosFiltrados.map((serv) => {
+                const marcadorId = obterMarcadorDoServico(serv);
+                const estaDestacado =
+                  marcadorId !== null && String(marcadorAtivoId) === String(marcadorId);
+                const temHorario = Boolean(serv.horario && serv.horario.trim());
+
+                return (
+                  <article
+                    key={serv.id}
+                    className={`bg-white dark:bg-unifeb-dark-card border rounded-lg p-5 flex flex-col justify-between space-y-4 transition-colors ${
+                      estaDestacado
+                        ? 'border-2 border-unifeb-cyan ring-1 ring-unifeb-cyan/40'
+                        : 'border-unifeb-border dark:border-unifeb-dark-border hover:border-unifeb-cyan/50'
+                    }`}
+                  >
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="font-semibold text-unifeb-navy dark:text-white bg-unifeb-surface dark:bg-unifeb-dark-bg px-2.5 py-0.5 rounded border border-unifeb-border dark:border-unifeb-dark-border">
+                          {serv.bloco}
+                        </span>
+                        {serv.sala && serv.sala.trim() && (
+                          <span className="font-medium text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                            {serv.sala}
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="text-base font-bold text-unifeb-navy dark:text-white leading-snug">
+                        {serv.nome}
+                      </h3>
+
+                      <p className="text-sm text-unifeb-text dark:text-unifeb-dark-text leading-relaxed">
+                        {serv.descricao}
+                      </p>
                     </div>
 
-                    <h2 className="text-base font-bold text-unifeb-navy dark:text-white leading-snug">
-                      {serv.nome}
-                    </h2>
+                    <div className="pt-3 border-t border-unifeb-border dark:border-unifeb-dark-border flex flex-wrap items-center justify-between gap-3">
+                      {temHorario ? (
+                        <div className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted flex items-center space-x-1.5">
+                          <Clock className="w-4 h-4 text-unifeb-cyan shrink-0" aria-hidden="true" />
+                          <span>{serv.horario}</span>
+                        </div>
+                      ) : (
+                        <span className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                          {serv.bloco_mapa ? `Marcador ${serv.bloco_mapa} no mapa` : 'Acesso ao campus'}
+                        </span>
+                      )}
 
-                    <p className="text-sm text-unifeb-text dark:text-unifeb-dark-text leading-relaxed">
-                      {serv.descricao}
-                    </p>
-                  </div>
-
-                  <div className="pt-3 border-t border-unifeb-border dark:border-unifeb-dark-border text-xs text-unifeb-text-muted dark:text-unifeb-dark-text-muted flex items-center space-x-1.5">
-                    <Clock className="w-3.5 h-3.5 text-unifeb-cyan shrink-0" />
-                    <span>{serv.horario}</span>
-                  </div>
-                </article>
-              ))}
+                      <button
+                        type="button"
+                        onClick={() => handleVerNoMapa(serv)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-unifeb-surface dark:bg-unifeb-dark-bg hover:bg-unifeb-navy hover:text-white dark:hover:bg-unifeb-cyan dark:hover:text-unifeb-navy text-unifeb-navy dark:text-white border border-unifeb-border dark:border-unifeb-dark-border text-sm font-semibold transition-colors min-h-[44px]"
+                        aria-label={`Ver ${serv.nome} no mapa`}
+                      >
+                        <MapPin className="w-4 h-4 text-unifeb-cyan group-hover:text-current shrink-0" aria-hidden="true" />
+                        <span>Ver no mapa</span>
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           ) : (
             <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-8 text-center text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">

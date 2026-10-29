@@ -38,6 +38,7 @@
 3. **Tipografia e Contraste:** Base de 16 px (`text-base`); nenhum texto funcional abaixo de 14 px (`text-sm` para descrições, listas, formulários, botões); apenas tags curtas/badges podem ter 12 px (`text-xs`). Contraste WCAG AA garantido nos modos claro e escuro. Eliminação de cores fixas (como bg-white sem variante escura) e uso estrito de tokens do tema.
 4. **Redação e Caixa de Frase:** Uso de caixa de frase em português (só a primeira letra maiúscula: "Grupos de estudo", "Minha conta", "Eventos e palestras", "Mural de avisos", "Guia do aluno", "Painel administrativo", "Gestão do FAQ", "Serviços do campus"). Proibido o uso do caractere "&", devendo ser substituído por "e" em toda a interface e nos dados do seed. Sem rótulos pequenos em caixa alta acima de títulos. Cabeçalho de página: apenas o título e, no máximo, uma linha de apoio. No cabeçalho global, para administrador não exibir termo nem curso.
 5. **Terminologia e Ordinais (Regra Permanente):** Na interface, usar sempre 'termo'; nunca 'semestre' (ex.: "1º termo", "Todos os termos", "Grupos para o seu curso e termo", "Termo" no cadastro, "Sistemas de Informação • 1º termo"). Em toda a interface e no seed, usar ordinais º e ª (1º termo, 5º termo), nunca o símbolo de grau (°). Os nomes internos do código e das colunas do banco de dados permanecem inalterados como 'semestre'.
+6. **Não inventar horários nem regras da instituição (Regra Permanente):** Nunca inventar horários de atendimento, números de telefone, prazos oficiais nem regras da instituição que não tenham sido fornecidos. Nos serviços do campus, o campo `horario` permanece vazio por padrão no seed, e a interface oculta a linha de horário sempre que estiver vazia.
 
 ---
 
@@ -53,7 +54,7 @@
 - `duvidas`(id, titulo até 120, texto até 1000, autor_id, curso_id, semestre opcional [termo da dúvida], oculto default false, melhor_resposta_id opcional único referenciando `comentarios`, criada_em)
 - `comentarios`(id, autor_id, texto, grupo_id opcional, evento_id opcional, duvida_id opcional, comentario_pai_id opcional com auto-relação e onDelete cascade, oculto, removido default false, criado_em), com regra estrita de pertencer a exatamente UM alvo (grupo, evento ou dúvida) validada no back-end
 - `faq`(id, pergunta, resposta, categoria, ordem)
-- `servicos`(id, nome, descricao, bloco, sala, horario, ordem default 0)
+- `servicos`(id, nome, descricao, bloco, sala, horario, bloco_mapa opcional [inteiro de 1 a 24], ordem default 0)
 - `votos_uteis`(comentario_id, usuario_id, criado_em) com chave composta e onDelete cascade
 - `votos_uteis_duvidas`(duvida_id, usuario_id, criado_em) com chave composta e onDelete cascade
 - Índices em curso_id/semestre dos grupos, eventos, avisos e dúvidas; índice em comentario_pai_id; onDelete em cascata onde fizer sentido.
@@ -71,7 +72,7 @@
 - **Voto Útil nos Comentários e nas Dúvidas:** botão `'Útil'` com alternância (`POST /api/comentarios/:id/util` e `POST /api/duvidas/:id/util`). Exige login, limita a um voto por pessoa, proíbe votação no próprio item e não se aplica a itens ocultos ou removidos. Atualização otimista na interface com reversão imediata em caso de erro.
 - **Ordenação de Eventos:** listagem aceita `?ordem=data|recentes|confirmados`, com padrão `'data'` (próximos primeiro), `'recentes'` (recém-criados) e `'confirmados'` (mais confirmados).
 - **Moderação e `/admin`:** em `/admin`, o professor vê apenas as abas `Avisos`, `Gestão do FAQ`, `Serviços` e `Dúvidas`; o admin vê todas (incluindo `Moderação` geral) e ganha a aba `Usuários` (busca por nome ou e-mail e seleção do papel: `aluno` ou `professor`). Rotas do back-end protegidas por papel.
-- **Guia do Aluno:** possui 3 abas (`"Perguntas oficiais"`, `"Dúvidas dos alunos"` e `"Serviços"`), atendendo calouros e veteranos com busca, filtros, categorias que quebram de linha e rodapé institucional.
+- **Guia do Aluno:** possui 3 abas (`"Perguntas oficiais"`, `"Dúvidas dos alunos"` e `"Serviços e mapa"`), atendendo calouros e veteranos com busca, filtros, categorias que quebram de linha, rodapé institucional, mapa interativo do campus (`/mapa-campus.png` com zoom até 3x, arrasto, teclado, pinça, marcadores numerados em `frontend/src/data/mapaBlocos.js` com área de toque de 44 px, destaque em anel e painel de detalhes do bloco) e lista pesquisável de serviços reais com botão `"Ver no mapa"` (ocultando a linha de horário quando vazia).
 
 ---
 
@@ -89,7 +90,7 @@
 - Grupos (lista com busca e filtros, criar, detalhe com membros, recursos, encontros e comentários, entrar/sair);
 - Eventos (lista por data, criar, detalhe com confirmar presença e comentários);
 - Mural de avisos (filtrado por curso/termo, criar aviso);
-- Guia do aluno (FAQ com busca e quebra de botões de categoria + lista de serviços com bloco, sala e horário);
+- Guia do aluno (FAQ com busca e quebra de botões de categoria, dúvidas dos alunos e aba "Serviços e mapa" com mapa interativo do campus e lista pesquisável de serviços reais);
 - Perfil / Minha conta (dados, avatar, meus grupos e eventos, acessibilidade);
 - Painel admin (/admin com moderação em abas, gestão do FAQ e serviços do campus com alto contraste no tema escuro).
 
@@ -97,7 +98,6 @@
 
 ## FORA DO ESCOPO (não implementar)
 - Foto de perfil por upload fica fora do escopo; usar iniciais ou avatares predefinidos;
-- Mapa interativo;
 - Chat em tempo real;
 - Checklist do calouro;
 - Padrinhos;
@@ -148,7 +148,7 @@
 - 8 avisos no mural (incluindo avisos publicados por professores com selo);
 - 6 dúvidas de alunos (cursos e termos variados, algumas sem resposta, uma resolvida com melhor resposta de professor e respostas aninhadas), com votos "Útil";
 - 14 perguntas de FAQ padronizadas em constantes com caixa de frase única e sem duplicatas;
-- 8 serviços do campus com ordenação;
+- 26 serviços e blocos reais do campus extraídos da legenda oficial do mapa da UNIFEB (com `bloco_mapa` de 1 a 24, `horario` vazio sem invenção de regras ou horários e `ordem` sequencial);
 - Conversas encadeadas de 3 a 4 níveis com votos "Útil" de demonstração;
 - 1 admin, 2 professores (senha via `SEED_PROFESSOR_PASSWORD`, sem valor fixo no código) e 21 alunos de exemplo fictícios com domínio `@uniflux.demo`.
 - **Importante:** A conta calouro@uniflux.demo continua sem grupos, presenças, comentários, dúvidas ou votos para demonstração do fluxo inicial.
@@ -162,4 +162,5 @@
 - **Etapa 4 (Concluída e Aprovada):** mural de avisos, Guia do aluno, perfil com acessibilidade, avatares geométricos e refinamento de cards e comentários.
 - **Etapa 5 (Concluída e Aprovada):** seed verdadeiramente idempotente com exclusão de `@uniflux.demo` em transação, `SEED_RESET=true`, script `seed:check` anti-duplicatas; comentários estilo Reddit com árvore recursiva de até 8 níveis, exclusão lógica/física e cascata de moderação; painel administrativo e todas as telas com alto contraste WCAG AA no tema escuro, caixa de frase estrita, remoção de rótulos em caixa alta e cabeçalho limpo para admin; renomeação integral para "Guia do aluno"; builds e validações executadas.
 - **Lote A (Concluído e Aprovado):** categoria 'Sistemas de informação' no FAQ com orientações de horas complementares e estágio obrigatório e rodapé institucional no Guia do aluno; modelo VotoUtil no schema.prisma, rota toggle POST /api/comentarios/:id/util e botão 'Útil' otimista com tratamento de erro e bloqueio de voto próprio; seletor de ordenação de comentários ('Mais recentes' e 'Mais úteis' recursivo em todos os níveis); seletor de ordenação de eventos ('Data', 'Recém-criados', 'Mais confirmados'); votos 'Útil' de exemplo no seed preservando a conta calouro limpa.
-- **Lote B (Concluído - Pronto para Revisão):** papel `professor` com selo textual `"Professor"` distinto de `"Admin"` em comentários, dúvidas, avisos e listas; permissões granulares no back-end e em `/admin` (professor vê apenas `Avisos`, `Gestão do FAQ`, `Serviços` e `Dúvidas`; admin vê todas e ganha a aba `Usuários` com busca e troca de papel entre `aluno` e `professor`); 2 professores no seed com senha via `SEED_PROFESSOR_PASSWORD`; 3ª aba `"Dúvidas dos alunos"` no Guia do aluno (`"Perguntas oficiais"`, `"Dúvidas dos alunos"` e `"Serviços"`) com modelos `Duvida` e `VotoUtilDuvida`, `duvida_id` em `Comentario` (exatamente 1 alvo), filtros, ordenação, voto `"Útil"`, respostas em árvore com `"Melhor resposta"` fixada no topo, moderação e 6 dúvidas no seed.
+- **Lote B (Concluído e Aprovado):** papel `professor` com selo textual `"Professor"` distinto de `"Admin"` em comentários, dúvidas, avisos e listas; permissões granulares no back-end e em `/admin` (professor vê apenas `Avisos`, `Gestão do FAQ`, `Serviços` e `Dúvidas`; admin vê todas e ganha a aba `Usuários` com busca e troca de papel entre `aluno` e `professor`); 2 professores no seed com senha via `SEED_PROFESSOR_PASSWORD`; 3ª aba `"Dúvidas dos alunos"` no Guia do aluno (`"Perguntas oficiais"`, `"Dúvidas dos alunos"` e `"Serviços"`) com modelos `Duvida` e `VotoUtilDuvida`, `duvida_id` em `Comentario` (exatamente 1 alvo), filtros, ordenação, voto `"Útil"`, respostas em árvore com `"Melhor resposta"` fixada no topo, moderação e 6 dúvidas no seed.
+- **Lote C (Concluído - Pronto para Revisão):** aba `"Serviços"` renomeada para `"Serviços e mapa"` no Guia do aluno; mapa interativo do campus (`/mapa-campus.png`) com zoom (1x a 3x por botões `+`, `−`, `"Redefinir"`, roda do mouse, pinça no celular e teclado), arrasto para mover (mouse, toque e setas do teclado), legenda de crédito e marcadores numerados posicionados por `(x%, y%)` somente em `frontend/src/data/mapaBlocos.js` com área clicável mínima de 44 px, anel de destaque e painel de detalhes do bloco; substituição dos serviços fictícios pelos 26 serviços e blocos reais da legenda do mapa no seed com `bloco_mapa` (1 a 24 ou nulo), `horario` vazio e ocultação da linha de horário quando vazia; campo `"Bloco no mapa"` (1 a 24 ou vazio) no cadastro e edição de serviços em `/admin` para admin e professor.

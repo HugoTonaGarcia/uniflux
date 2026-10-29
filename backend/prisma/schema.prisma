@@ -202,13 +202,14 @@ model Faq {
 }
 
 model Servico {
-  id        Int    @id @default(autoincrement())
-  nome      String
-  descricao String
-  bloco     String
-  sala      String
-  horario   String
-  ordem     Int    @default(0)
+  id         Int    @id @default(autoincrement())
+  nome       String
+  descricao  String
+  bloco      String
+  sala       String
+  horario    String
+  bloco_mapa Int?
+  ordem      Int    @default(0)
 
   @@map("servicos")
 }
