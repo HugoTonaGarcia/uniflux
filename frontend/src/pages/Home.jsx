@@ -76,7 +76,7 @@ export default function Home() {
               </div>
               <p className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted mt-0.5">
                 {user?.papel === 'admin'
-                  ? 'Painel institucional'
+                  ? 'Administração'
                   : user?.papel === 'professor'
                   ? `Docente • ${user?.curso?.nome}`
                   : `${user?.curso?.nome} • ${user?.semestre}º termo`}

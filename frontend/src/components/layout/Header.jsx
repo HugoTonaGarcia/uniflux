@@ -95,11 +95,11 @@ export default function Header() {
                 </div>
                 <div className="hidden sm:flex flex-col text-left">
                   <span className="text-sm font-semibold text-white leading-tight">
-                    {primeiroNome}
+                    {user?.papel === 'admin' ? user?.nome || 'Admin Uniflux' : primeiroNome}
                   </span>
                   <span className="text-xs text-white/70">
                     {user?.papel === 'admin'
-                      ? 'Administrador'
+                      ? 'Administração'
                       : user?.papel === 'professor'
                       ? `Professor • ${user?.curso?.nome?.split(' ')[0] || 'UNIFEB'}`
                       : `${user?.semestre}º termo • ${user?.curso?.nome?.split(' ')[0] || 'Aluno'}`}

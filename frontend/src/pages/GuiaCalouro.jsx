@@ -392,14 +392,14 @@ export default function GuiaCalouro() {
             servicos={servicos}
           />
 
-          {/* Busca de serviços (a lista abaixo também é a alternativa em texto do mapa) */}
+          {/* Busca de serviços */}
           <div className="bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border rounded-lg p-4 space-y-2">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="text-base font-bold text-unifeb-navy dark:text-white">
-                Lista de serviços e blocos do campus
+                Locais do campus
               </h2>
-              <span className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
-                Alternativa em texto do mapa
+              <span className="text-sm font-semibold text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
+                {servicosFiltrados.length} {servicosFiltrados.length === 1 ? 'local' : 'locais'}
               </span>
             </div>
             <div className="relative">
@@ -440,6 +440,13 @@ export default function GuiaCalouro() {
                 const estaDestacado =
                   marcadorId !== null && String(marcadorAtivoId) === String(marcadorId);
                 const temHorario = Boolean(serv.horario && serv.horario.trim());
+                const rotuloBloco = serv.bloco_mapa ? `Bloco ${serv.bloco_mapa}` : serv.bloco;
+                const complementoSala =
+                  serv.sala &&
+                  serv.sala.trim() &&
+                  serv.sala.trim().toLowerCase() !== rotuloBloco.toLowerCase()
+                    ? serv.sala.trim()
+                    : '';
 
                 return (
                   <article
@@ -453,13 +460,9 @@ export default function GuiaCalouro() {
                     <div className="space-y-2">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
                         <span className="font-semibold text-unifeb-navy dark:text-white bg-unifeb-surface dark:bg-unifeb-dark-bg px-2.5 py-0.5 rounded border border-unifeb-border dark:border-unifeb-dark-border">
-                          {serv.bloco}
+                          {rotuloBloco}
+                          {complementoSala ? ` • ${complementoSala}` : ''}
                         </span>
-                        {serv.sala && serv.sala.trim() && (
-                          <span className="font-medium text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
-                            {serv.sala}
-                          </span>
-                        )}
                       </div>
 
                       <h3 className="text-base font-bold text-unifeb-navy dark:text-white leading-snug">
@@ -472,15 +475,11 @@ export default function GuiaCalouro() {
                     </div>
 
                     <div className="pt-3 border-t border-unifeb-border dark:border-unifeb-dark-border flex flex-wrap items-center justify-between gap-3">
-                      {temHorario ? (
+                      {temHorario && (
                         <div className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted flex items-center space-x-1.5">
                           <Clock className="w-4 h-4 text-unifeb-cyan shrink-0" aria-hidden="true" />
                           <span>{serv.horario}</span>
                         </div>
-                      ) : (
-                        <span className="text-sm text-unifeb-text-muted dark:text-unifeb-dark-text-muted">
-                          {serv.bloco_mapa ? `Marcador ${serv.bloco_mapa} no mapa` : 'Acesso ao campus'}
-                        </span>
                       )}
 
                       <button

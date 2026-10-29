@@ -253,9 +253,9 @@ export const MAPA_PORTARIAS = [
     rotulo: 'P1',
     nome: 'Portaria 1',
     ariaLabel: 'Portaria 1: Acesso principal pela Avenida Prof. Roberto Frade Monte',
-    x: 42,
-    y: 57,
-    resumo: 'Acesso principal ao campus pela Avenida Prof. Roberto Frade Monte.',
+    x: 52,
+    y: 58,
+    resumo: 'A Portaria 1 fica na Avenida Prof. Roberto Frade Monte.',
   },
   {
     numero: null,
@@ -263,9 +263,9 @@ export const MAPA_PORTARIAS = [
     rotulo: 'P2',
     nome: 'Portaria 2',
     ariaLabel: 'Portaria 2: Acesso lateral ao campus',
-    x: 7,
+    x: 15,
     y: 35,
-    resumo: 'Portaria 2 de acesso ao campus.',
+    resumo: 'Portaria 2.',
   },
   {
     numero: null,
@@ -273,9 +273,9 @@ export const MAPA_PORTARIAS = [
     rotulo: 'P3',
     nome: 'Portaria 3',
     ariaLabel: 'Portaria 3: Acesso superior ao campus',
-    x: 70,
+    x: 80,
     y: 11,
-    resumo: 'Portaria 3 de acesso ao campus.',
+    resumo: 'Portaria 3.',
   },
 ];
 

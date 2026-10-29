@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, MapPin, Building, X } from 'lucide-react';
+import { ZoomIn, ZoomOut, RotateCcw, X } from 'lucide-react';
 import { TODOS_MARCADORES_MAPA } from '../../data/mapaBlocos.js';
 
 const ZOOM_MIN = 1;
@@ -20,6 +20,7 @@ export default function MapaCampus({
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const [arrastando, setArrastando] = useState(false);
+  const [proporcaoImg, setProporcaoImg] = useState({ w: 1920, h: 2228 });
   const zoomRef = useRef(1);
 
   useEffect(() => {
@@ -373,84 +374,95 @@ export default function MapaCampus({
         </div>
       </div>
 
-      {/* Área interativa do mapa (altura limitada no celular, teclado + mouse + toque) */}
-      <div
-        ref={viewportRef}
-        tabIndex={0}
-        role="region"
-        aria-label="Mapa interativo do campus da UNIFEB. Use as setas do teclado para mover, mais e menos para ajustar o zoom, ou navegue com Tab pelos marcadores numerados."
-        onKeyDown={handleKeyDownMapa}
-        onMouseDown={handleMouseDown}
-        onMouseMove={handleMouseMove}
-        onMouseUp={encerrarArraste}
-        onMouseLeave={encerrarArraste}
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        className={`relative w-full max-h-[340px] sm:max-h-[480px] overflow-hidden rounded-lg border border-unifeb-border dark:border-unifeb-dark-border bg-unifeb-surface dark:bg-unifeb-dark-bg focus:outline-none focus:ring-2 focus:ring-unifeb-cyan select-none touch-none ${
-          arrastando ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
-      >
+      {/* Área interativa do mapa (proporção da própria imagem, altura máx ~75vh, centralizada com fundo do cartão nas laterais) */}
+      <div className="w-full bg-white dark:bg-unifeb-dark-card flex justify-center">
         <div
-          ref={palcoRef}
+          ref={viewportRef}
+          tabIndex={0}
+          role="region"
+          aria-label="Mapa interativo do campus da UNIFEB. Use as setas do teclado para mover, mais e menos para ajustar o zoom, ou navegue com Tab pelos marcadores numerados."
+          onKeyDown={handleKeyDownMapa}
+          onMouseDown={handleMouseDown}
+          onMouseMove={handleMouseMove}
+          onMouseUp={encerrarArraste}
+          onMouseLeave={encerrarArraste}
+          onTouchStart={handleTouchStart}
+          onTouchMove={handleTouchMove}
+          onTouchEnd={handleTouchEnd}
           style={{
-            transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
-            transformOrigin: '0 0',
+            aspectRatio: `${proporcaoImg.w} / ${proporcaoImg.h}`,
+            maxHeight: '75vh',
+            maxWidth: `min(100%, calc(75vh * ${proporcaoImg.w} / ${proporcaoImg.h}))`,
           }}
-          className="relative w-full transition-transform duration-75 ease-out"
+          className={`relative w-full mx-auto overflow-hidden rounded-lg border border-unifeb-border dark:border-unifeb-dark-border bg-white dark:bg-unifeb-dark-card focus:outline-none focus:ring-2 focus:ring-unifeb-cyan select-none touch-none ${
+            arrastando ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
         >
-          <img
-            src="/mapa-campus.png"
-            alt="Mapa ilustrado do campus do UNIFEB com blocos numerados de 1 a 24 e portarias de acesso 1, 2 e 3."
-            draggable={false}
-            onLoad={() => {
-              if (marcadorAtivoId) {
-                const m = TODOS_MARCADORES_MAPA.find(
-                  (item) => String(item.id) === String(marcadorAtivoId)
-                );
-                if (m) centralizarNoPonto(m.x, m.y);
-              }
+          <div
+            ref={palcoRef}
+            style={{
+              transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+              transformOrigin: '0 0',
             }}
-            className="w-full h-auto block pointer-events-none select-none"
-          />
+            className="relative w-full h-full transition-transform duration-75 ease-out"
+          >
+            <img
+              src="/mapa-campus.png"
+              alt="Mapa ilustrado do campus do UNIFEB com blocos numerados de 1 a 24 e portarias de acesso 1, 2 e 3."
+              draggable={false}
+              onLoad={(e) => {
+                const { naturalWidth, naturalHeight } = e.currentTarget;
+                if (naturalWidth && naturalHeight) {
+                  setProporcaoImg({ w: naturalWidth, h: naturalHeight });
+                }
+                if (marcadorAtivoId) {
+                  const m = TODOS_MARCADORES_MAPA.find(
+                    (item) => String(item.id) === String(marcadorAtivoId)
+                  );
+                  if (m) centralizarNoPonto(m.x, m.y);
+                }
+              }}
+              className="w-full h-full object-contain block pointer-events-none select-none"
+            />
 
-          {/* Marcadores numerados posicionados por porcentagem (x%, y%) */}
-          {TODOS_MARCADORES_MAPA.map((marcador) => {
-            const ativo = String(marcadorAtivoId) === String(marcador.id);
+            {/* Marcadores numerados posicionados por porcentagem (x%, y%) */}
+            {TODOS_MARCADORES_MAPA.map((marcador) => {
+              const ativo = String(marcadorAtivoId) === String(marcador.id);
 
-            return (
-              <button
-                key={marcador.id}
-                type="button"
-                data-marcador="true"
-                aria-label={marcador.ariaLabel}
-                aria-pressed={ativo}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onSelecionarMarcador(marcador.id);
-                  centralizarNoPonto(marcador.x, marcador.y);
-                }}
-                style={{
-                  left: `${marcador.x}%`,
-                  top: `${marcador.y}%`,
-                  transform: `translate(-50%, -50%) scale(${1 / zoom})`,
-                }}
-                className={`group absolute min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-unifeb-cyan ${
-                  ativo ? 'z-30' : 'z-10 hover:z-20'
-                }`}
-              >
-                <span
-                  className={`inline-flex items-center justify-center rounded-full text-xs font-bold transition-transform px-1.5 min-w-[26px] h-[26px] border-2 shadow-sm ${
-                    ativo
-                      ? 'bg-unifeb-cyan text-unifeb-navy border-unifeb-navy dark:border-white ring-4 ring-unifeb-navy/80 dark:ring-white/90 scale-125'
-                      : 'bg-unifeb-navy text-white border-white dark:bg-unifeb-dark-bg dark:text-white dark:border-unifeb-cyan group-hover:scale-110'
+              return (
+                <button
+                  key={marcador.id}
+                  type="button"
+                  data-marcador="true"
+                  aria-label={marcador.ariaLabel}
+                  aria-pressed={ativo}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelecionarMarcador(marcador.id);
+                    centralizarNoPonto(marcador.x, marcador.y);
+                  }}
+                  style={{
+                    left: `${marcador.x}%`,
+                    top: `${marcador.y}%`,
+                    transform: `translate(-50%, -50%) scale(${1 / zoom})`,
+                  }}
+                  className={`group absolute min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-4 focus-visible:ring-unifeb-cyan ${
+                    ativo ? 'z-30' : 'z-10 hover:z-20'
                   }`}
                 >
-                  {marcador.rotulo}
-                </span>
-              </button>
-            );
-          })}
+                  <span
+                    className={`inline-flex items-center justify-center rounded-full text-xs font-bold transition-transform px-1.5 min-w-[26px] h-[26px] border-2 shadow-sm ${
+                      ativo
+                        ? 'bg-unifeb-cyan text-unifeb-navy border-unifeb-navy dark:border-white ring-4 ring-unifeb-navy/80 dark:ring-white/90 scale-125'
+                        : 'bg-unifeb-navy text-white border-white dark:bg-unifeb-dark-bg dark:text-white dark:border-unifeb-cyan group-hover:scale-110'
+                    }`}
+                  >
+                    {marcador.rotulo}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -459,7 +471,7 @@ export default function MapaCampus({
         Mapa do campus: material da UNIFEB. Versão de demonstração.
       </p>
 
-      {/* Painel de detalhes do bloco selecionado */}
+      {/* Painel do bloco selecionado (sem repetição de texto: título e lista de serviços com nome e descrição) */}
       {marcadorSelecionado && (
         <div
           role="region"
@@ -467,22 +479,12 @@ export default function MapaCampus({
           aria-label={`Detalhes de ${marcadorSelecionado.ariaLabel}`}
           className="p-4 rounded-lg border-2 border-unifeb-cyan bg-unifeb-surface/60 dark:bg-unifeb-dark-bg space-y-3"
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <span className="inline-flex items-center justify-center min-w-[32px] h-8 px-2 rounded-full bg-unifeb-navy dark:bg-unifeb-cyan text-white dark:text-unifeb-navy text-sm font-bold shrink-0">
-                {marcadorSelecionado.rotulo}
-              </span>
-              <div>
-                <h3 className="text-base font-bold text-unifeb-navy dark:text-white">
-                  {marcadorSelecionado.numero !== null
-                    ? `Bloco ${marcadorSelecionado.numero}: ${marcadorSelecionado.nome}`
-                    : marcadorSelecionado.nome}
-                </h3>
-                <p className="text-sm text-unifeb-text dark:text-unifeb-dark-text">
-                  {marcadorSelecionado.resumo}
-                </p>
-              </div>
-            </div>
+          <div className="flex items-center justify-between gap-3">
+            <h3 className="text-base font-bold text-unifeb-navy dark:text-white">
+              {marcadorSelecionado.numero !== null
+                ? `Bloco ${marcadorSelecionado.numero}: ${marcadorSelecionado.nome}`
+                : marcadorSelecionado.nome}
+            </h3>
 
             <button
               type="button"
@@ -495,34 +497,21 @@ export default function MapaCampus({
           </div>
 
           {servicosDoMarcador.length > 0 && (
-            <div className="pt-2 border-t border-unifeb-border dark:border-unifeb-dark-border space-y-2">
-              <p className="text-sm font-semibold text-unifeb-navy dark:text-white">
-                O que funciona neste local:
-              </p>
-              <ul className="space-y-2">
-                {servicosDoMarcador.map((serv) => (
-                  <li
-                    key={serv.id}
-                    className="p-3 rounded-lg bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border text-sm"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-bold text-unifeb-navy dark:text-white flex items-center gap-1.5">
-                        <Building className="w-4 h-4 text-unifeb-cyan shrink-0" aria-hidden="true" />
-                        {serv.nome}
-                      </span>
-                      {serv.sala && (
-                        <span className="text-xs font-semibold px-2 py-0.5 rounded bg-unifeb-surface dark:bg-unifeb-dark-bg text-unifeb-navy dark:text-unifeb-dark-text border border-unifeb-border dark:border-unifeb-dark-border">
-                          {serv.sala}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-sm text-unifeb-text dark:text-unifeb-dark-text mt-1">
-                      {serv.descricao}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <ul className="space-y-2">
+              {servicosDoMarcador.map((serv) => (
+                <li
+                  key={serv.id}
+                  className="p-3 rounded-lg bg-white dark:bg-unifeb-dark-card border border-unifeb-border dark:border-unifeb-dark-border text-sm"
+                >
+                  <p className="font-bold text-unifeb-navy dark:text-white">
+                    {serv.nome}
+                  </p>
+                  <p className="text-sm text-unifeb-text dark:text-unifeb-dark-text mt-0.5">
+                    {serv.descricao}
+                  </p>
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       )}
